@@ -138,7 +138,7 @@ both layouts are testable without touching the real environment.
 
 ## PR review status (`codex-review`)
 
-Every pull request head gets a `codex-review` commit status from
+A pull request head gets a `codex-review` commit status from
 `.github/workflows/codex-review-status.yml` (logic and tests in
 `.github/scripts/`; run `python3 -m unittest discover -s .github/scripts -v`
 from the repository root):
@@ -149,6 +149,15 @@ from the repository root):
 - **pending**: waiting, running, reviewing an old head, or summary/thread data
   incomplete;
 - **error**: read failure, head moved during reading, or status write failure.
+
+It runs only for pull request comments that mention `@codex` or come from the
+Codex bot (`chatgpt-codex-connector[bot]`, which edits its summary comment
+when a review starts and ends), and on `workflow_dispatch`; a push alone does
+not run it, to save Actions minutes. A new head therefore carries no
+`codex-review` status until the next such comment (unless that exact SHA
+already got one on another pull request), so the ruleset keeps the pull
+request unmergeable until Codex has reviewed that head — after pushing,
+comment `@codex review` as usual.
 
 The workflow and script always run from `main` and never check out pull
 request code, so a change to either takes effect only after it is merged. The
