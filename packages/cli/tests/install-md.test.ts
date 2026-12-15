@@ -415,6 +415,23 @@ describe("per-host greeting and liveware skills", () => {
     }
   });
 
+  it.each(["openclaw", "hermes"])("keep the Safe file uploads guidance (limits, chunk resume, server safeguards) on %s", (target) => {
+    const text = readSkill(target, "clawchat-liveware").replace(/\s+/g, " ");
+    const section = text.split("## Safe file uploads")[1]?.split("## Notes")[0] ?? "";
+    expect(section).toContain("ClawChat provides no upload API or bridge");
+    expect(section).toContain("not `bind-static`");
+    expect(section).toContain("≤ 20 MB and ≤ 120 s");
+    expect(section).toContain("resume from the first missing chunk");
+    expect(section).toContain("returns 401 mid-upload");
+    expect(section).toContain("Enforce your own size limit on the server before reading the whole body");
+    expect(section).toContain("magic bytes");
+    expect(section).toContain("generate your own storage name");
+    expect(section).toContain("`Content-Disposition: attachment`");
+    expect(section).toContain("`X-Content-Type-Options: nosniff`");
+    expect(section).toContain("whole tree");
+    expect(section).toContain("`capture`");
+  });
+
   it("resolve the OpenClaw CLI cache by state/config/home precedence and share it across accounts", () => {
     const text = readSkill("openclaw", "clawchat-liveware").replace(/\s+/g, " ");
     expect(text).toContain("first non-empty setting: `OPENCLAW_STATE_DIR`, then the parent directory of `OPENCLAW_CONFIG_PATH`, then `$OPENCLAW_HOME/.openclaw`, else `~/.openclaw` under the OS home");
