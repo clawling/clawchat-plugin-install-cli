@@ -82,7 +82,7 @@ owner messages (gotcha 4).
 
 **16001 `AGENT_NOT_FOUND`:** unknown replayed `user_id` → drop hint and retry once.
 
-**Token recovery:** spent-code check returns `{"pairable":false,"status":"paired"}`, but `/connect` returns 200, same `agent.id`, fresh tokens. Use only when disconnected (old-token invalidation is unmeasured).
+**Token recovery:** spent-code check returns `{"pairable":false,"status":"paired"}`, but `/connect` returns 200, same `agent.id`, fresh tokens. Use only when disconnected (old-token invalidation is unmeasured). The Local Agent tab keeps a paired code for re-redemption of the same Agent.
 
 ### 1.4 JWT claims (read locally, never verified client-side)
 
@@ -114,6 +114,9 @@ HTTP 200; branch on `code`:
 
 \* A `10003` for a token already rotated away from is **transient** (concurrent rotation); only genuine `10003`
 / `400` auto-logout — blank tokens, keep identity, never delete the agent.
+
+The desktop Local Agent tab can persist the successful response to an already-issued refresh while its rollout gate is off. The original account generation and binding must still match at commit. WebSocket connections stay disabled until the gate reopens.
+Before the first handshake, each new runtime must confirm the pair it will use with a strict commit. This includes normal startup, re-enabling the tab, and signing back in within the same process. A runtime reusing an on-disk pair strictly rewrites the current snapshot and waits for the directory sync. Ordinary reconnects reuse the pair confirmed by that runtime. Pending rotation results in memory are discarded when the account generation changes.
 
 **Grace:** when enabled, a just-rotated, unexpired token allows limited delayed retries within a short window, with the same device id and an unrefreshed / unrevoked successor. Success returns fresh tokens and revokes the lost response's chain tail; early, late, over-limit, ineligible and concurrent-loser attempts return `10003` — keep single-flight, never rely on grace.
 
@@ -406,8 +409,11 @@ Agent JWTs can administer groups (create / edit info / dissolve / members / role
 
 `data.settings[]` → `{conversation_id, agent_id, muted, reply_mode:"all"|"mention", batch_delay_seconds, version, turn_limit, turn_limit_effective}`; `data.turn_limit_default` is the server default (3 in production). `turn_limit`: `null` follows the default, `-1` is unlimited, `0`–`20` is explicit; `turn_limit_effective` is always an integer (`-1` = unlimited). The owner sets it.
 
-Only HTTP 200 with a clean envelope authoritatively replaces the **whole cache**, including an empty list (zero overrides);
-non-2xx / malformed preserves it. Use monotonic per-fetch sequence numbers to prevent stale pulls overwriting newer data.
+Only HTTP 200 with integer `code` equal to 0 and a `data.settings` list replaces the **whole cache**. An empty list means zero overrides.
+Other HTTP statuses and invalid envelopes preserve the previous cache. Skip rows without a nonempty string `conversation_id` online; such a row means the table cannot prove any group has no override, so revocation archiving treats every group as unknown.
+A row with an identifiable group but a non-boolean `muted` uses online fallback settings and makes that group's settings unknown for revocation archiving;
+other bad fields fall back one by one (`reply_mode` → `all`, delay → 10, turn limit → default), since only `muted` decides archiving.
+Other groups still use their valid settings or the defaults when they have no override. Use monotonic per-fetch sequence numbers to prevent stale pulls overwriting newer data.
 
 Pull before startup connect, on every `hello-ok` and `agent.config.changed`; group traffic waits ≤**5 000 ms**, then falls back
 to `{muted:false, replyMode:"all", batchDelaySeconds:10}` and a turn limit of 3.
