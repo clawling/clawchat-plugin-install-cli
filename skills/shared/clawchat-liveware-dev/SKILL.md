@@ -1,7 +1,7 @@
 ---
 name: clawchat-liveware-dev
-version: 1.0.0
-description: Use when building or modifying a web app intended to run behind ClawChat Liveware. Covers distinctive frontend design with native HTML, CSS, and JavaScript, a lightweight Python backend, content-hashed static assets, and correct HTTP cache headers. Use clawchat-liveware separately for app creation, binding, access policy, inspection, and removal.
+version: 1.1.0
+description: Use when building or modifying a web app intended to run behind ClawChat Liveware. Covers distinctive frontend design with native HTML, CSS, and JavaScript, a lightweight Python backend, content-hashed static assets, and correct HTTP cache headers. Also covers turning the app into a ClawChat mini app (native navigation bar, tab bar, and update prompt). Use clawchat-liveware separately for app creation, binding, access policy, inspection, and removal.
 ---
 
 # ClawChat Liveware Development
@@ -135,6 +135,39 @@ toolchain it must install or compile.
 The app is ready only when the cache-bust test, header checks, local service smoke test, and
 visual/accessibility review all pass. Report the local URL, start command, persisted-data path,
 and verification results before handing publishing to `clawchat-liveware`.
+
+## Make it a mini app (optional)
+
+A mini app is the same Liveware URL app plus a manifest and hash routes. Newer ClawChat
+clients draw a native navigation bar, tab bar, and update prompt around it; older clients and
+browsers open it as a normal page. Choose it when the user asks, or when a new app has several
+pages and a tab bar. Full manifest schema, page conventions, and troubleshooting are in
+https://agent-connection.clawling.com/use/liveware-miniapp.md.
+
+1. **Get the template.** Download the files listed under
+   `livewares.openclaw.miniapp-template` in `livewares/manifest.json` (`hermes` lists the
+   same files) from the same `skills-vX.Y.Z` tag as these skills, at
+   `https://raw.githubusercontent.com/clawling/clawchat-plugin-install-cli/<tag>/livewares/<path>`.
+   Check every file's `sha256` against the manifest and stop on a mismatch. Copy
+   `clawchat-miniapp.js` into `web/assets-src/` so it is fingerprinted like your own assets;
+   `README.md` and `example/` show the helper API and a working three-tab app.
+2. **Write the manifest.** Serve `/.well-known/clawchat-miniapp.json` (and the same bytes at
+   `/clawchat-miniapp.json`) with `Content-Type: application/json` and `no-store`. Start
+   `version` at `1.0.0`; set `entry`, `pages`, `window`, and `tabBar` (2–5 tabs, each a page)
+   as the guide describes. Colors are `#RRGGBB`; icon paths are same-host relative paths.
+3. **Route with the helper.** Call `cc.init({ onRoute })` once. Navigate inside the app only
+   with `cc.navigateTo` / `cc.redirectTo` / `cc.switchTab` / `cc.reLaunch` /
+   `cc.navigateBack` (hash routes such as `#/item/42?tab=notes`; no path routing), and set
+   titles with `cc.setTitle`. Call `cc.navigateTo` only synchronously inside a tap handler;
+   after a timer or network reply use `cc.redirectTo` (Android back skips entries pushed
+   without a user gesture). When `cc.isInClawChatShell()` is true, hide your own top
+   navigation bar and bottom tab bar; otherwise draw them, with a back button.
+4. **Cache rules.** Serve HTML and the manifest with `no-store`; everything else follows
+   steps 6–7 (fingerprinted, immutable assets; non-cacheable APIs).
+5. **Publish** with `clawchat-liveware` as usual, but register the URL with `?cc=mp`
+   appended, for example `https://<app host>/?cc=mp`.
+6. **Every release** raises the manifest `version` (semver), updates `changelog` with one
+   short line of what changed, then deploys. Tell the user in chat what changed.
 
 ## Implementation cautions
 

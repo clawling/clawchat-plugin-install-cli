@@ -515,7 +515,7 @@ See [`../skills/README.md`](../skills/README.md) for the release/versioning work
 works exactly like `skills/`: static files served from GitHub raw, described by a
 generated manifest the adapters verify before writing. It holds the **Liveware
 Sample** — the small demo web app the plugins auto-install so a freshly paired
-user has something to look at — not markdown.
+user has something to look at — and the mini app template, not markdown.
 
 ```
 livewares/
@@ -527,6 +527,7 @@ livewares/
     tool-countdown.html                (agent copies one to <root>/tool/index.html to
     tool-habits.html                    personalize it; the copy is NOT in the manifest)
     state.json                         agent-owned after install (stage / tool / title)
+  miniapp-template/                    mini app helper + example (own README.md)
 ```
 
 - **Flat by contract.** Both adapters install the sample as a flat directory
@@ -541,10 +542,12 @@ livewares/
   the `hermes` target at the same `openclaw/liveware-sample` directory (see its
   `LAYOUT` constant). Each adapter fetches under its own target key; there is no
   second copy to drift.
+- **Mini app template** (`miniapp-template/`, may nest): the plugins ignore it
+  (they read only `liveware-sample`); `clawchat-liveware-dev` has agents fetch it.
 - **`livewares/manifest.json`** is keyed `livewares.<target>.<sampleId>` and, unlike
   the skills manifest, records a **list of files** per sample — each with its
   repo-relative `path`, `sha256`, and `bytes` — plus the `version` read from the
-  sample's `liveware.json`. Adapters compare `version` to decide whether to
+  entry's `liveware.json`. Adapters compare `version` to decide whether to
   refresh and check each file's `sha256` before writing it.
 - **`scripts/build-livewares-manifest.mjs`** generates it, or verifies it with
   `--check`. Never hand-edit `manifest.json`.
