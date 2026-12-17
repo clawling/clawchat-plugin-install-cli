@@ -421,3 +421,107 @@ test("miniapp-template is listed for both targets in the generated manifest", ()
     assert.ok(!files.some((f) => f.includes("/web/public/") || f.includes("__pycache__")), "no generated files");
   }
 });
+
+// ---- Mini app example page script (example/web/assets-src/app.js) ----
+
+const EXAMPLE_APP = fs.readFileSync(path.join(TEMPLATE, "example/web/assets-src/app.js"), "utf8");
+
+class FakeElement {
+  constructor(tag) {
+    this.tagName = tag;
+    this.children = [];
+    this.attributes = {};
+    this.dataset = {};
+    this.listeners = {};
+    this.textContent = "";
+    this.hidden = false;
+    this.value = "";
+  }
+  setAttribute(k, v) { this.attributes[k] = String(v); }
+  removeAttribute(k) { delete this.attributes[k]; }
+  appendChild(c) { this.children.push(c); return c; }
+  replaceChildren(...nodes) { this.children = nodes; }
+  addEventListener(type, fn) { (this.listeners[type] ||= []).push(fn); }
+  dispatch(type, ev = {}) { (this.listeners[type] || []).forEach((fn) => fn({ preventDefault() {}, ...ev })); }
+}
+
+const textOf = (node) => node.textContent + node.children.map(textOf).join(" ");
+
+// Loads the helper and the example app into one fake page whose API requests stay
+// pending until the test settles them.
+async function startExampleApp() {
+  const browser = fakeBrowser();
+  const { win } = browser;
+  const ids = {};
+  for (const id of ["view", "navbar", "nav-back", "tabbar", "nav-title"]) ids[id] = new FakeElement("div");
+  Object.assign(win.document, {
+    getElementById: (id) => ids[id],
+    createElement: (tag) => new FakeElement(tag),
+    body: { classList: { toggle() {} } },
+  });
+  const requests = [];
+  win.fetch = (url, options = {}) => {
+    if (url.endsWith("clawchat-miniapp.json")) {
+      return Promise.resolve({ ok: true, json: () => Promise.resolve(EXAMPLE_MANIFEST) });
+    }
+    return new Promise((resolve, reject) => {
+      requests.push({
+        url,
+        method: options.method || "GET",
+        ok: (body) => resolve({ ok: true, json: () => Promise.resolve(body) }),
+        fail: () => reject(new Error("network down")),
+      });
+    });
+  };
+  vm.runInNewContext(HELPER_SOURCE, win);
+  vm.runInNewContext(EXAMPLE_APP, win);
+  for (let i = 0; i < 5; i += 1) await tick();
+  const settle = async () => { for (let i = 0; i < 5; i += 1) await tick(); };
+  return { win, view: ids.view, requests, settle };
+}
+
+test("example app ignores a list response that arrives after the user switched tabs", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  assert.equal(requests[0].url, "/api/notes");
+  win.cc.switchTab("/about");
+  assert.equal(win.document.title, "About");
+  requests[0].ok({ notes: [{ id: "1", title: "Stale note", tag: "" }] });
+  await settle();
+  assert.equal(win.document.title, "About");
+  assert.match(textOf(view), /Helper/);
+  assert.doesNotMatch(textOf(view), /Stale note/);
+});
+
+test("example app ignores a failed request from a route the user already left", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  win.cc.switchTab("/about");
+  requests[0].fail();
+  await settle();
+  assert.doesNotMatch(textOf(view), /Could not load/);
+  assert.equal(win.document.title, "About");
+});
+
+test("example app does not re-render the list when a note is created after leaving the page", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  requests[0].ok({ notes: [] });
+  await settle();
+  const form = view.children[0];
+  form.children[0].value = "Milk";
+  form.dispatch("submit");
+  const post = requests.find((r) => r.method === "POST");
+  assert.ok(post, "submitting the form posts the note");
+  win.cc.switchTab("/about");
+  post.ok({ id: "2", title: "Milk", body: "", tag: "" });
+  await settle();
+  assert.equal(win.document.title, "About");
+  assert.match(textOf(view), /Helper/);
+  assert.equal(requests.filter((r) => r.method === "GET").length, 1, "no list reload for a left page");
+});
+
+test("example app still renders responses for the current route", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  requests[0].ok({ notes: [{ id: "1", title: "Fresh note", tag: "start" }] });
+  await settle();
+  assert.equal(win.document.title, "Pocket Notes");
+  assert.match(textOf(view), /Fresh note/);
+});
