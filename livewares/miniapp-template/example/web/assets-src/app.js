@@ -45,6 +45,7 @@
   }
 
   function notesPage() {
+    renderId += 1; // also re-rendered in place after a POST: drop older list responses
     cc.setTitle("Pocket Notes");
     var input = el("input", { name: "title", placeholder: "New note title", required: "required", maxlength: "80" });
     var form = el("form", { class: "form" }, [input, el("button", { type: "submit", text: "Add note" })]);

@@ -525,3 +525,34 @@ test("example app still renders responses for the current route", async () => {
   assert.equal(win.document.title, "Pocket Notes");
   assert.match(textOf(view), /Fresh note/);
 });
+
+test("example app drops an older list response after re-rendering in place for a new note", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  const form = view.children[0]; // rendered at once, before the first list response
+  form.children[0].value = "Milk";
+  form.dispatch("submit");
+  requests.find((r) => r.method === "POST").ok({ id: "2", title: "Milk", body: "", tag: "" });
+  await settle();
+  const gets = requests.filter((r) => r.method === "GET");
+  assert.equal(gets.length, 2, "the list reloads after the POST");
+  gets[1].ok({ notes: [{ id: "2", title: "Milk", tag: "" }] });
+  await settle();
+  gets[0].ok({ notes: [] }); // the first, older list response arrives last
+  await settle();
+  assert.match(textOf(view), /Milk/);
+  assert.equal(win.document.title, "Pocket Notes");
+});
+
+test("example app keeps the title of the page the user moved to when a note loads late", async () => {
+  const { win, view, requests, settle } = await startExampleApp();
+  requests[0].ok({ notes: [] });
+  await settle();
+  win.cc.navigateTo("/note/1");
+  const note = requests.find((r) => r.url === "/api/notes/1");
+  win.cc.switchTab("/tags");
+  await settle();
+  note.ok({ id: "1", title: "Late note", body: "", tag: "" });
+  await settle();
+  assert.equal(win.document.title, "Tags");
+  assert.doesNotMatch(textOf(view), /Late note/);
+});
