@@ -62,8 +62,8 @@
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "b9434010d2e8896bad56e375ca2537ce97358521aa782960ea2d7b10fdcabce9",
-            "bytes": 10235
+            "sha256": "fa80c1d02f930c8b7e89d99133acef161e5515f0608f74a821907075c9b30c0d",
+            "bytes": 10233
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -169,8 +169,8 @@
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "b9434010d2e8896bad56e375ca2537ce97358521aa782960ea2d7b10fdcabce9",
-            "bytes": 10235
+            "sha256": "fa80c1d02f930c8b7e89d99133acef161e5515f0608f74a821907075c9b30c0d",
+            "bytes": 10233
           },
           {
             "path": "miniapp-template/example/.gitignore",

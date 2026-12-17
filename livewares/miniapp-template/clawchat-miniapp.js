@@ -218,9 +218,9 @@
         var r = normalize(route);
         var act = win.navigator && win.navigator.userActivation;
         // No push without a user gesture (Android skips such entries) or for the same hash.
-        var push = !(act && !act.isActive) && r !== current().full;
+        var tap = !(act && !act.isActive);
         idle(function () {
-          if (!push || depth >= MAX_DEPTH) {
+          if (!tap || r === current().full || depth >= MAX_DEPTH) {
             write("replaceState", r);
             return emit("redirectTo");
           }

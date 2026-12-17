@@ -162,6 +162,21 @@ test("miniapp helper replaces instead of pushing without a user gesture or for t
   assert.deepEqual(last(), { route: "/note/2", query: {}, kind: "navigateTo", depth: 2 });
 });
 
+test("miniapp helper decides push versus replace when a queued navigateTo actually runs", async () => {
+  const { browser, cc, last } = await startHelper();
+  cc.navigateTo("/note/1");
+  cc.navigateBack(1);
+  cc.navigateTo("/note/1"); // queued; by the time it runs the current hash is /notes again
+  await tick();
+  assert.deepEqual(last(), { route: "/note/1", query: {}, kind: "navigateTo", depth: 2 });
+  cc.navigateTo("/note/2");
+  cc.navigateBack(1);
+  cc.navigateTo("/note/1"); // queued; lands on /note/1, so it must not push a duplicate
+  await tick();
+  assert.deepEqual(last(), { route: "/note/1", query: {}, kind: "redirectTo", depth: 2 });
+  assert.deepEqual(browser.entries().slice(0, browser.index() + 1), ["#/notes", "#/note/1"]);
+});
+
 test("miniapp helper treats a cold-start hash as the entry route", async () => {
   const { last, cc } = await startHelper({ hash: "#/note/3" });
   assert.deepEqual(last(), { route: "/note/3", query: {}, kind: "launch", depth: 1 });
