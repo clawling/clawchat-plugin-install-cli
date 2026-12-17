@@ -13,6 +13,7 @@
   :root { --paper: #1f1e1c; --ink: #f1efe9; --muted: #a29f97; --line: #3a3834; --bar: #262522; }
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 body { margin: 0; min-height: 100vh; }
 .navbar {
   position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px;

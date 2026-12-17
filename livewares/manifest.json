@@ -82,13 +82,13 @@
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.css",
-            "sha256": "ea25fc2ae668dcd79b3da69e2a39414f7209bc24ebfec726a57864f4ba313849",
-            "bytes": 2177
+            "sha256": "b51794d7034135771125d46da90cc4931f672ae367eabf06990e10e7c6a20e12",
+            "bytes": 2216
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "e3940b91c1638e7cfcaec38c6c7ae51b23f235943f2775a4ddb62092f594c669",
-            "bytes": 5365
+            "sha256": "9d291838143313a1f41c015093cf18af7896db21a07a06722325f84b979558c7",
+            "bytes": 5748
           },
           {
             "path": "miniapp-template/example/web/clawchat-miniapp.json",
@@ -189,13 +189,13 @@
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.css",
-            "sha256": "ea25fc2ae668dcd79b3da69e2a39414f7209bc24ebfec726a57864f4ba313849",
-            "bytes": 2177
+            "sha256": "b51794d7034135771125d46da90cc4931f672ae367eabf06990e10e7c6a20e12",
+            "bytes": 2216
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "e3940b91c1638e7cfcaec38c6c7ae51b23f235943f2775a4ddb62092f594c669",
-            "bytes": 5365
+            "sha256": "9d291838143313a1f41c015093cf18af7896db21a07a06722325f84b979558c7",
+            "bytes": 5748
           },
           {
             "path": "miniapp-template/example/web/clawchat-miniapp.json",
