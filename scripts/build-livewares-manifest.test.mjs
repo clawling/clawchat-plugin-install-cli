@@ -146,6 +146,22 @@ test("miniapp helper starts at the manifest entry and mirrors navigateTo into hi
   assert.equal(cc.navigateBack(1), false, "the bottom entry is left to the host");
 });
 
+test("miniapp helper replaces instead of pushing without a user gesture or for the same hash", async () => {
+  const { browser, cc, last } = await startHelper();
+  cc.navigateTo("/notes");
+  assert.deepEqual(last(), { route: "/notes", query: {}, kind: "redirectTo", depth: 1 });
+  assert.equal(browser.entries().length, 1, "the same hash is never pushed twice");
+
+  browser.win.navigator.userActivation = { isActive: false }; // e.g. a timer or fetch callback
+  cc.navigateTo("/note/1");
+  assert.deepEqual(last(), { route: "/note/1", query: {}, kind: "redirectTo", depth: 1 });
+  assert.equal(browser.entries().length, 1);
+
+  browser.win.navigator.userActivation = { isActive: true }; // inside a tap handler
+  cc.navigateTo("/note/2");
+  assert.deepEqual(last(), { route: "/note/2", query: {}, kind: "navigateTo", depth: 2 });
+});
+
 test("miniapp helper treats a cold-start hash as the entry route", async () => {
   const { last, cc } = await startHelper({ hash: "#/note/3" });
   assert.deepEqual(last(), { route: "/note/3", query: {}, kind: "launch", depth: 1 });

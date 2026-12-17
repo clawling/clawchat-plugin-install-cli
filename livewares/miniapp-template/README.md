@@ -55,6 +55,12 @@ copy only while running inside the template tree.
   return to the bottom entry and replace it, `cc.navigateBack(n)` goes back. The stack is
   capped at 10 entries (further `navigateTo` calls become `redirectTo`); forward
   navigation is undone. A cold start uses the URL hash, or the manifest `entry`.
+- **Call `navigateTo` only from a tap.** Android drops history entries pushed without a
+  user gesture from back navigation, so call `cc.navigateTo` synchronously inside the
+  click / tap handler. After a timer, a network reply or on page load use `cc.redirectTo`
+  (or re-render in place). Where the browser reports no active user gesture
+  (`navigator.userActivation`), and when the route equals the current hash, `navigateTo`
+  replaces the entry instead of pushing (`kind` is then `redirectTo`).
 - **Host fragment changes.** When the shell loads `<entry URL>#<route>` (tab bar, home
   button, shared link), the helper treats a tab route as `switchTab`, the entry as
   `reLaunch` and anything else as `navigateTo`.

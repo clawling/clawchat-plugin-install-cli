@@ -17,8 +17,8 @@
       "clawchat-liveware-dev": {
         "version": "1.1.0",
         "path": "shared/clawchat-liveware-dev/SKILL.md",
-        "sha256": "52acf2d77c71de8eff7d6b7fb71cbf9019ed119d9578682b7965de5dc8832e3b",
-        "bytes": 11311
+        "sha256": "98e7778aaa770c82f42c02bac3af8fa80667e2c45f041cf2271015681d0400b0",
+        "bytes": 11490
       },
       "clawchat-set-greeting": {
         "version": "1.2.1",
@@ -55,8 +55,8 @@
       "clawchat-liveware-dev": {
         "version": "1.1.0",
         "path": "shared/clawchat-liveware-dev/SKILL.md",
-        "sha256": "52acf2d77c71de8eff7d6b7fb71cbf9019ed119d9578682b7965de5dc8832e3b",
-        "bytes": 11311
+        "sha256": "98e7778aaa770c82f42c02bac3af8fa80667e2c45f041cf2271015681d0400b0",
+        "bytes": 11490
       },
       "clawchat-set-greeting": {
         "version": "1.3.1",

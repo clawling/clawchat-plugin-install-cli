@@ -43,7 +43,9 @@
       ev.preventDefault();
       api("/api/notes", { method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ title: input.value }) })
-        .then(function (note) { cc.navigateTo("/note/" + encodeURIComponent(note.id)); })
+        // Async callback: re-render in place. Only call cc.navigateTo synchronously inside a
+        // tap handler; after a timer or network reply use cc.redirectTo.
+        .then(function () { notesPage(); })
         .catch(failed);
     });
     show([form, el("p", { class: "empty", text: "Loading…" })]);

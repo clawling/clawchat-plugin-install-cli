@@ -57,13 +57,13 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "263aeaccee452b966e416d75a62d4eaa81caf3f2ca62717da0d9b55c7dbe450f",
-            "bytes": 5046
+            "sha256": "6695b9cf731ec78f76719d601abff11f650ae1465cc2dac44e8c15fdaeda82cc",
+            "bytes": 5546
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "9d804ba3d61ab406b956e4d55ffeca033bf1a5336bbdaf1734eef9e51da3ba74",
-            "bytes": 10194
+            "sha256": "b9434010d2e8896bad56e375ca2537ce97358521aa782960ea2d7b10fdcabce9",
+            "bytes": 10235
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -87,8 +87,8 @@
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "4b14691edc7ad900498850bbc6797b205ae423d8e911d4250cb1a272cc6ab981",
-            "bytes": 5243
+            "sha256": "e3940b91c1638e7cfcaec38c6c7ae51b23f235943f2775a4ddb62092f594c669",
+            "bytes": 5365
           },
           {
             "path": "miniapp-template/example/web/clawchat-miniapp.json",
@@ -164,13 +164,13 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "263aeaccee452b966e416d75a62d4eaa81caf3f2ca62717da0d9b55c7dbe450f",
-            "bytes": 5046
+            "sha256": "6695b9cf731ec78f76719d601abff11f650ae1465cc2dac44e8c15fdaeda82cc",
+            "bytes": 5546
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "9d804ba3d61ab406b956e4d55ffeca033bf1a5336bbdaf1734eef9e51da3ba74",
-            "bytes": 10194
+            "sha256": "b9434010d2e8896bad56e375ca2537ce97358521aa782960ea2d7b10fdcabce9",
+            "bytes": 10235
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -194,8 +194,8 @@
           },
           {
             "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "4b14691edc7ad900498850bbc6797b205ae423d8e911d4250cb1a272cc6ab981",
-            "bytes": 5243
+            "sha256": "e3940b91c1638e7cfcaec38c6c7ae51b23f235943f2775a4ddb62092f594c669",
+            "bytes": 5365
           },
           {
             "path": "miniapp-template/example/web/clawchat-miniapp.json",

@@ -1,4 +1,4 @@
-/*! clawchat-miniapp.js — ClawChat mini app helper. MIT. No dependencies, ES2017. */
+/*! clawchat-miniapp.js · ClawChat mini app helper · MIT */
 (function (root) {
   "use strict";
   var VERSION = "1.0.0";
@@ -17,9 +17,9 @@
     var opts = {};
     var manifest = null;
     var depth = 1;
-    var busy = false; // history.go() in flight
-    var queue = []; // calls made while busy
-    var pending = null; // { route, kind } to apply after go()
+    var busy = false; // go() in flight
+    var queue = []; // calls while busy
+    var pending = null; // after go()
     var skipPops = 0;
     var listeners = { show: [], hide: [] };
 
@@ -106,8 +106,7 @@
       emit(kind);
     }
 
-    // Host changed the fragment: a new entry without our state. Mark it so a later
-    // forward navigation onto it is undone.
+    // Host changed the hash: mark the entry so forward onto it is undone.
     function external() {
       var r = current();
       depth += 1;
@@ -142,7 +141,6 @@
         pending = null;
         if (!d) external();
         else if (d > depth) {
-          // Undo forward navigation.
           skipPops = 1;
           go(depth - d);
         } else {
@@ -178,7 +176,7 @@
       return true;
     }
 
-    // Same-host path only: no scheme, "//", backslash, space or control characters.
+    // Same-host path: no scheme, //, \, spaces or controls.
     function relativePath(p) {
       return typeof p === "string" && /^[/#]/.test(p) && !/^\/\/|[\x00-\x20\x7f\\]|^[^#?]*:/.test(p);
     }
@@ -218,8 +216,11 @@
       },
       navigateTo: function (route) {
         var r = normalize(route);
+        var act = win.navigator && win.navigator.userActivation;
+        // No push without a user gesture (Android skips such entries) or for the same hash.
+        var push = !(act && !act.isActive) && r !== current().full;
         idle(function () {
-          if (depth >= MAX_DEPTH) {
+          if (!push || depth >= MAX_DEPTH) {
             write("replaceState", r);
             return emit("redirectTo");
           }
@@ -246,8 +247,8 @@
       navigateBack: function (n) {
         if (!busy && depth <= 1) return false;
         idle(function () {
-          var steps = Math.min(Math.max(1, n | 0), depth - 1);
-          if (steps >= 1) go(-steps);
+          var k = Math.min(Math.max(1, n | 0), depth - 1);
+          if (k > 0) go(-k);
         });
         return true;
       },
@@ -260,7 +261,7 @@
       isInClawChat: function () { return /\bclawchat\/\d+/i.test(ua()); },
       capsuleRect: function () {
         if (!cc.isInClawChatShell()) return null;
-        var g = CAPSULE[/Android|iPhone|iPad|iPod|Mobile/.test(ua()) ? "mobile" : "desktop"];
+        var g = CAPSULE[/Android|iP(hone|ad|od)|Mobile/.test(ua()) ? "mobile" : "desktop"];
         var el = doc.documentElement || {};
         var rtl = (el.dir || "").toLowerCase() === "rtl" || /^ar\b/i.test(el.lang || "");
         var left = rtl ? g[1] : (win.innerWidth || 0) - g[1] - g[2];

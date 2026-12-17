@@ -158,7 +158,9 @@ mini app section of https://agent-connection.clawling.com/use/liveware.md.
 3. **Route with the helper.** Call `cc.init({ onRoute })` once. Navigate inside the app only
    with `cc.navigateTo` / `cc.redirectTo` / `cc.switchTab` / `cc.reLaunch` /
    `cc.navigateBack` (hash routes such as `#/item/42?tab=notes`; no path routing), and set
-   titles with `cc.setTitle`. When `cc.isInClawChatShell()` is true, hide your own top
+   titles with `cc.setTitle`. Call `cc.navigateTo` only synchronously inside a tap handler;
+   after a timer or network reply use `cc.redirectTo` (Android back skips entries pushed
+   without a user gesture). When `cc.isInClawChatShell()` is true, hide your own top
    navigation bar and bottom tab bar; otherwise draw them, with a back button.
 4. **Cache rules.** Serve HTML and the manifest with `no-store`; everything else follows
    steps 6–7 (fingerprinted, immutable assets; non-cacheable APIs).
