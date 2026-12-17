@@ -57,8 +57,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "6695b9cf731ec78f76719d601abff11f650ae1465cc2dac44e8c15fdaeda82cc",
-            "bytes": 5546
+            "sha256": "d13745413ee5494926787b7e361ecf6d9a7ca7759957b06279e4156c185e36fb",
+            "bytes": 5530
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
@@ -164,8 +164,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "6695b9cf731ec78f76719d601abff11f650ae1465cc2dac44e8c15fdaeda82cc",
-            "bytes": 5546
+            "sha256": "d13745413ee5494926787b7e361ecf6d9a7ca7759957b06279e4156c185e36fb",
+            "bytes": 5530
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",

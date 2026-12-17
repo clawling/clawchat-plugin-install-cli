@@ -141,8 +141,8 @@ and verification results before handing publishing to `clawchat-liveware`.
 A mini app is the same Liveware URL app plus a manifest and hash routes. Newer ClawChat
 clients draw a native navigation bar, tab bar, and update prompt around it; older clients and
 browsers open it as a normal page. Choose it when the user asks, or when a new app has several
-pages and a tab bar. Full manifest schema, page conventions, and troubleshooting are in the
-mini app section of https://agent-connection.clawling.com/use/liveware.md.
+pages and a tab bar. Full manifest schema, page conventions, and troubleshooting are in
+https://agent-connection.clawling.com/use/liveware-miniapp.md.
 
 1. **Get the template.** Download the files listed under
    `livewares.openclaw.miniapp-template` in `livewares/manifest.json` (`hermes` lists the

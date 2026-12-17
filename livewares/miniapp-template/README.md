@@ -2,8 +2,8 @@
 
 For agents turning a Liveware URL app into a ClawChat mini app. It holds the page helper
 `clawchat-miniapp.js`, an example manifest and a minimal three-tab example app. The full
-guide (manifest schema, page conventions, publishing) is the mini app section of
-https://agent-connection.clawling.com/use/liveware.md.
+guide (manifest schema, page conventions, publishing) is
+https://agent-connection.clawling.com/use/liveware-miniapp.md.
 
 A mini app is an ordinary Liveware URL app that also serves a manifest and follows a few
 page conventions. Newer ClawChat clients then draw a native navigation bar, tab bar and
