@@ -51,6 +51,61 @@
             "bytes": 7570
           }
         ]
+      },
+      "miniapp-template": {
+        "version": "1.0.0",
+        "files": [
+          {
+            "path": "miniapp-template/README.md",
+            "sha256": "263aeaccee452b966e416d75a62d4eaa81caf3f2ca62717da0d9b55c7dbe450f",
+            "bytes": 5046
+          },
+          {
+            "path": "miniapp-template/clawchat-miniapp.js",
+            "sha256": "c38f6651ce5ca9326e08147714598d368cc109f003395f0569bda58eb387df12",
+            "bytes": 9727
+          },
+          {
+            "path": "miniapp-template/example/.gitignore",
+            "sha256": "3327006e8ca34a314f7494d29b55d3ee9ac300a720ff2427aeea89762dbb92ed",
+            "bytes": 68
+          },
+          {
+            "path": "miniapp-template/example/server.py",
+            "sha256": "c364cea18cda880a540eab5ef52e7e8a8df06d3b6ae31dd6094d7434d1ab5265",
+            "bytes": 4639
+          },
+          {
+            "path": "miniapp-template/example/tools/fingerprint_assets.py",
+            "sha256": "e4bee8a753d3f6e3f27b5d1326f82089102005a380440de6d7fb7870e6b37d4c",
+            "bytes": 2535
+          },
+          {
+            "path": "miniapp-template/example/web/assets-src/app.css",
+            "sha256": "ea25fc2ae668dcd79b3da69e2a39414f7209bc24ebfec726a57864f4ba313849",
+            "bytes": 2177
+          },
+          {
+            "path": "miniapp-template/example/web/assets-src/app.js",
+            "sha256": "4b14691edc7ad900498850bbc6797b205ae423d8e911d4250cb1a272cc6ab981",
+            "bytes": 5243
+          },
+          {
+            "path": "miniapp-template/example/web/clawchat-miniapp.json",
+            "sha256": "2d51d612df375ff470c60f8983f9785f3054e0c63dbf943a0284cfd4dac3ce52",
+            "bytes": 1085
+          },
+          {
+            "path": "miniapp-template/example/web/index.template.html",
+            "sha256": "686f26a6dc12887e209c34e5f2c8c6f2c4664148edd2118e8ca295b7d0b3330e",
+            "bytes": 765
+          },
+          {
+            "path": "miniapp-template/liveware.json",
+            "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+            "bytes": 25
+          }
+        ]
       }
     },
     "hermes": {
@@ -101,6 +156,61 @@
             "path": "openclaw/liveware-sample/tool-shopping-list.html",
             "sha256": "28ec5558e66699034072d8809e194d498aacd65ab3c8391cae0efab4b0da5bf0",
             "bytes": 7570
+          }
+        ]
+      },
+      "miniapp-template": {
+        "version": "1.0.0",
+        "files": [
+          {
+            "path": "miniapp-template/README.md",
+            "sha256": "263aeaccee452b966e416d75a62d4eaa81caf3f2ca62717da0d9b55c7dbe450f",
+            "bytes": 5046
+          },
+          {
+            "path": "miniapp-template/clawchat-miniapp.js",
+            "sha256": "c38f6651ce5ca9326e08147714598d368cc109f003395f0569bda58eb387df12",
+            "bytes": 9727
+          },
+          {
+            "path": "miniapp-template/example/.gitignore",
+            "sha256": "3327006e8ca34a314f7494d29b55d3ee9ac300a720ff2427aeea89762dbb92ed",
+            "bytes": 68
+          },
+          {
+            "path": "miniapp-template/example/server.py",
+            "sha256": "c364cea18cda880a540eab5ef52e7e8a8df06d3b6ae31dd6094d7434d1ab5265",
+            "bytes": 4639
+          },
+          {
+            "path": "miniapp-template/example/tools/fingerprint_assets.py",
+            "sha256": "e4bee8a753d3f6e3f27b5d1326f82089102005a380440de6d7fb7870e6b37d4c",
+            "bytes": 2535
+          },
+          {
+            "path": "miniapp-template/example/web/assets-src/app.css",
+            "sha256": "ea25fc2ae668dcd79b3da69e2a39414f7209bc24ebfec726a57864f4ba313849",
+            "bytes": 2177
+          },
+          {
+            "path": "miniapp-template/example/web/assets-src/app.js",
+            "sha256": "4b14691edc7ad900498850bbc6797b205ae423d8e911d4250cb1a272cc6ab981",
+            "bytes": 5243
+          },
+          {
+            "path": "miniapp-template/example/web/clawchat-miniapp.json",
+            "sha256": "2d51d612df375ff470c60f8983f9785f3054e0c63dbf943a0284cfd4dac3ce52",
+            "bytes": 1085
+          },
+          {
+            "path": "miniapp-template/example/web/index.template.html",
+            "sha256": "686f26a6dc12887e209c34e5f2c8c6f2c4664148edd2118e8ca295b7d0b3330e",
+            "bytes": 765
+          },
+          {
+            "path": "miniapp-template/liveware.json",
+            "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+            "bytes": 25
           }
         ]
       }

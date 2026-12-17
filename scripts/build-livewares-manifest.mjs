@@ -4,7 +4,7 @@
 // Mirrors scripts/build-skills-manifest.mjs: the manifest is the cross-language
 // contract the ClawChat agent adapters use to download a liveware sample over
 // GitHub raw with per-file sha256 integrity checks. `version` comes from each
-// sample's own liveware.json.
+// entry's own liveware.json.
 //
 // Usage:
 //   node scripts/build-livewares-manifest.mjs           # write livewares/manifest.json
@@ -17,13 +17,21 @@ import { fileURLToPath } from "node:url";
 const LIVEWARES_DIR = path.resolve(fileURLToPath(new URL("../livewares", import.meta.url)));
 const MANIFEST_PATH = path.join(LIVEWARES_DIR, "manifest.json");
 
-// (target) -> { sampleId: repo-relative dir under livewares/ }.
-// The sample app is host-agnostic (pure node). hermes reuses openclaw's
-// physical files (single source, no drift); it just gets its own manifest
-// target entry so the plugin fetches by its own target key.
+// (target) -> { id: repo-relative dir under livewares/ }.
+// Both entries are host-agnostic. hermes reuses the same physical files
+// (single source, no drift); it just gets its own manifest target entry so
+// each adapter fetches by its own target key. `liveware-sample` is the
+// plugin-installed sample app; `miniapp-template` is the mini app helper and
+// example that agents download on demand (adapters ignore ids they do not use).
 const LAYOUT = {
-  openclaw: { "liveware-sample": "openclaw/liveware-sample" },
-  hermes: { "liveware-sample": "openclaw/liveware-sample" },
+  openclaw: {
+    "liveware-sample": "openclaw/liveware-sample",
+    "miniapp-template": "miniapp-template",
+  },
+  hermes: {
+    "liveware-sample": "openclaw/liveware-sample",
+    "miniapp-template": "miniapp-template",
+  },
 };
 
 function listFilesRecursive(root) {

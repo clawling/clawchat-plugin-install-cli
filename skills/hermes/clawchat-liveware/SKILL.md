@@ -1,6 +1,6 @@
 ---
 name: clawchat-liveware
-version: 1.3.3
+version: 1.3.4
 description: Use when the user wants to expose this agent's local web service to the public internet via the liveware CLI and make it appear as an app in their ClawChat chat with this agent. Covers logging in to liveware with the ClawChat account, creating a liveware app, binding a tunnel to a local port, registering the public URL to ClawChat, restricting who may open each app, and fully unregistering and deleting an app.
 ---
 
@@ -115,6 +115,10 @@ published under the other agent's name.
 7. **Register to ClawChat** so it appears in the owner's chat — call the tool, do NOT
    curl the API directly:
    `clawchat_register_app(name="<app name>", appId="<app id>", url="<public URL>")`
+   For a mini app (one that serves `/.well-known/clawchat-miniapp.json`, see
+   `clawchat-liveware-dev`), append `?cc=mp` to the public URL, for example
+   `url="https://<app host>/?cc=mp"`; an app already registered without it is updated by
+   registering the same `appId` again with the new URL.
    Two optional arguments decorate the tile:
    - `subtitle="<text>"`: one line, no line breaks, at most 200 characters after
      surrounding spaces are trimmed. An omitted or empty subtitle keeps the current one:

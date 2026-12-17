@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(fileURLToPath(new URL("..", import.meta.url)));
@@ -26,5 +27,270 @@ test("intro.i18n.json is listed for both targets in the generated manifest", () 
       files.includes("openclaw/liveware-sample/intro.i18n.json"),
       `${target} must ship intro.i18n.json`,
     );
+  }
+});
+
+// ---- Mini app template (livewares/miniapp-template) ----
+
+const TEMPLATE = path.join(ROOT, "livewares/miniapp-template");
+const HELPER_SOURCE = fs.readFileSync(path.join(TEMPLATE, "clawchat-miniapp.js"), "utf8");
+const EXAMPLE_MANIFEST = JSON.parse(
+  fs.readFileSync(path.join(TEMPLATE, "example/web/clawchat-miniapp.json"), "utf8"),
+);
+const DESKTOP_UA = "Mozilla/5.0 (Windows NT 10.0) AppleWebKit/537.36 Chrome/120 Safari/537.36";
+const PHONE_UA = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Mobile Safari/537.36";
+
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+
+// A small same-document history model: pushState / replaceState / go and host
+// fragment navigations, firing popstate then hashchange like a browser does.
+function fakeBrowser({ hash = "", ua = DESKTOP_UA, dir = "", lang = "en" } = {}) {
+  const handlers = { popstate: [], hashchange: [] };
+  const docHandlers = { visibilitychange: [] };
+  const entries = [{ state: null, hash }];
+  let index = 0;
+  const win = {
+    navigator: { userAgent: ua },
+    innerWidth: 400,
+    location: { hash, href: "https://app.example/" + hash },
+    document: {
+      title: "",
+      visibilityState: "visible",
+      documentElement: { dir, lang },
+      addEventListener: (type, fn) => docHandlers[type].push(fn),
+    },
+    addEventListener: (type, fn) => handlers[type].push(fn),
+  };
+  win.top = win;
+  win.window = win;
+  const setHash = (h) => {
+    win.location.hash = h;
+  };
+  const fire = (prevHash) => {
+    const state = entries[index].state;
+    handlers.popstate.forEach((fn) => fn({ state }));
+    if (win.location.hash !== prevHash) handlers.hashchange.forEach((fn) => fn({}));
+  };
+  win.history = {
+    get state() {
+      return entries[index].state;
+    },
+    pushState(state, _title, url) {
+      entries.splice(index + 1);
+      entries.push({ state, hash: url });
+      index += 1;
+      setHash(url);
+    },
+    replaceState(state, _title, url) {
+      entries[index] = { state, hash: url };
+      setHash(url);
+    },
+    go(n) {
+      setImmediate(() => {
+        const prev = win.location.hash;
+        index = Math.max(0, Math.min(entries.length - 1, index + n));
+        setHash(entries[index].hash);
+        fire(prev);
+      });
+    },
+  };
+  return {
+    win,
+    entries: () => entries.map((e) => e.hash),
+    index: () => index,
+    // The shell loads <entry URL>#<route>: a new entry without page state.
+    hostNavigate(h) {
+      const prev = win.location.hash;
+      entries.splice(index + 1);
+      entries.push({ state: null, hash: h });
+      index += 1;
+      setHash(h);
+      fire(prev);
+    },
+    setVisibility(v) {
+      win.document.visibilityState = v;
+      docHandlers.visibilitychange.forEach((fn) => fn());
+    },
+  };
+}
+
+function loadHelper(browser) {
+  vm.runInNewContext(HELPER_SOURCE, browser.win);
+  return browser.win.cc;
+}
+
+async function startHelper(options = {}) {
+  const browser = fakeBrowser(options);
+  const cc = loadHelper(browser);
+  const routes = [];
+  await cc.init({
+    manifest: EXAMPLE_MANIFEST,
+    titleElement: options.titleElement,
+    onRoute: (route, query, kind, info) => routes.push({ route, query: { ...query }, kind, depth: info.depth }),
+  });
+  return { browser, cc, routes, last: () => routes[routes.length - 1] };
+}
+
+test("miniapp helper starts at the manifest entry and mirrors navigateTo into history", async () => {
+  const { browser, cc, last } = await startHelper();
+  assert.deepEqual(last(), { route: "/notes", query: {}, kind: "launch", depth: 1 });
+  assert.equal(browser.win.location.hash, "#/notes");
+  cc.navigateTo("/note/7?v=2");
+  assert.deepEqual(last(), { route: "/note/7", query: { v: "2" }, kind: "navigateTo", depth: 2 });
+  assert.deepEqual(browser.entries(), ["#/notes", "#/note/7?v=2"]);
+  assert.equal(cc.navigateBack(1), true);
+  await tick();
+  assert.deepEqual(last(), { route: "/notes", query: {}, kind: "navigateBack", depth: 1 });
+  assert.equal(cc.navigateBack(1), false, "the bottom entry is left to the host");
+});
+
+test("miniapp helper treats a cold-start hash as the entry route", async () => {
+  const { last, cc } = await startHelper({ hash: "#/note/3" });
+  assert.deepEqual(last(), { route: "/note/3", query: {}, kind: "launch", depth: 1 });
+  assert.equal(cc.depth(), 1);
+});
+
+test("miniapp helper switchTab unwinds to the bottom entry and replaces it", async () => {
+  const { browser, cc, last } = await startHelper();
+  cc.navigateTo("/note/1");
+  cc.navigateTo("/note/2");
+  cc.switchTab("/tags");
+  await tick();
+  assert.deepEqual(last(), { route: "/tags", query: {}, kind: "switchTab", depth: 1 });
+  assert.equal(browser.index(), 0);
+  assert.equal(browser.entries()[0], "#/tags");
+  assert.equal(cc.isTab("/tags"), true);
+});
+
+test("miniapp helper maps host fragment changes to switchTab, reLaunch and navigateTo", async () => {
+  const { browser, cc, last } = await startHelper();
+  browser.hostNavigate("#/note/9");
+  assert.deepEqual(last(), { route: "/note/9", query: {}, kind: "navigateTo", depth: 2 });
+  browser.hostNavigate("#/about");
+  await tick();
+  assert.deepEqual(last(), { route: "/about", query: {}, kind: "switchTab", depth: 1 });
+  assert.equal(browser.index(), 0);
+  cc.navigateTo("/note/1");
+  browser.hostNavigate("#/notes");
+  await tick();
+  assert.deepEqual(last(), { route: "/notes", query: {}, kind: "reLaunch", depth: 1 });
+});
+
+test("miniapp helper caps the page stack at 10 by turning navigateTo into redirectTo", async () => {
+  const { cc, last, browser } = await startHelper();
+  for (let i = 1; i < 10; i += 1) cc.navigateTo("/note/" + i);
+  assert.equal(cc.depth(), 10);
+  cc.navigateTo("/note/99");
+  assert.deepEqual(last(), { route: "/note/99", query: {}, kind: "redirectTo", depth: 10 });
+  assert.equal(browser.entries().length, 10);
+});
+
+test("miniapp helper undoes forward navigation", async () => {
+  const { browser, cc, routes } = await startHelper();
+  cc.navigateTo("/note/1");
+  cc.navigateBack(1);
+  await tick();
+  const seen = routes.length;
+  browser.win.history.go(1); // browser forward button
+  await tick();
+  await tick();
+  assert.equal(browser.index(), 0);
+  assert.equal(cc.depth(), 1);
+  assert.equal(routes.length, seen, "forward navigation renders nothing");
+});
+
+test("miniapp helper setTitle writes document.title and the self-drawn bar only outside the shell", async () => {
+  const titleElement = { textContent: "" };
+  const plain = await startHelper({ titleElement });
+  plain.cc.setTitle("Groceries");
+  assert.equal(plain.browser.win.document.title, "Groceries");
+  assert.equal(titleElement.textContent, "Groceries");
+
+  const shellTitle = { textContent: "" };
+  const shell = await startHelper({ titleElement: shellTitle, ua: DESKTOP_UA + " clawchat/1.9.0 ccshell/1" });
+  shell.cc.setTitle("Groceries");
+  assert.equal(shell.browser.win.document.title, "Groceries");
+  assert.equal(shellTitle.textContent, "", "the shell draws the title natively");
+});
+
+test("miniapp helper detects the ClawChat shell from the user agent and reports the capsule", () => {
+  const plain = loadHelper(fakeBrowser());
+  assert.equal(plain.isInClawChatShell(), false);
+  assert.equal(plain.isInClawChat(), false);
+  assert.equal(plain.capsuleRect(), null);
+
+  const oldShell = loadHelper(fakeBrowser({ ua: DESKTOP_UA + " clawchat/1.9.0" }));
+  assert.equal(oldShell.isInClawChat(), true);
+  assert.equal(oldShell.isInClawChatShell(), false);
+
+  const phone = loadHelper(fakeBrowser({ ua: PHONE_UA + " clawchat/1.9.0 ccshell/1" }));
+  assert.equal(phone.isInClawChatShell(), true);
+  assert.deepEqual({ ...phone.capsuleRect() }, { top: 6, left: 306, width: 87, height: 32, right: 393, bottom: 38 });
+
+  const desktopRtl = loadHelper(fakeBrowser({ ua: DESKTOP_UA + " clawchat/1.9.0 ccshell/1", lang: "ar" }));
+  assert.deepEqual({ ...desktopRtl.capsuleRect() }, { top: 6, left: 12, width: 76, height: 27, right: 88, bottom: 33 });
+});
+
+test("miniapp helper host actions return false outside ClawChat and only accept relative share paths", async () => {
+  const outside = await startHelper();
+  assert.equal(outside.cc.share({ path: "/#/note/1" }), false);
+  assert.equal(outside.cc.close(), false);
+
+  const inside = await startHelper({ ua: PHONE_UA + " clawchat/1.9.0 ccshell/1" });
+  assert.equal(inside.cc.share({ path: "https://evil.example/" }), false);
+  assert.equal(inside.cc.share({ path: "//evil.example/" }), false);
+  assert.equal(inside.cc.openChat({ draft: "hi" }), false, "no owner_agent_id in the manifest");
+  assert.equal(inside.cc.share({ path: "/#/note/1", title: "A & B" }), true);
+  assert.equal(inside.browser.win.location.href, "clawchat://liveware/share?path=%2F%23%2Fnote%2F1&title=A%20%26%20B");
+  assert.equal(inside.cc.close(), true);
+  assert.equal(inside.browser.win.location.href, "clawchat://liveware/close");
+});
+
+test("miniapp helper turns visibilitychange into onShow / onHide", async () => {
+  const { browser, cc } = await startHelper();
+  const calls = [];
+  const off = cc.onHide(() => calls.push("hide"));
+  cc.onShow(() => calls.push("show"));
+  browser.setVisibility("hidden");
+  browser.setVisibility("visible");
+  off();
+  browser.setVisibility("hidden");
+  assert.deepEqual(calls, ["hide", "show"]);
+});
+
+test("miniapp helper is a small file whose version matches the template entry", () => {
+  assert.ok(Buffer.byteLength(HELPER_SOURCE) <= 10 * 1024, "helper must stay under 10 KB");
+  const meta = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "liveware.json"), "utf8"));
+  const browser = fakeBrowser();
+  assert.equal(loadHelper(browser).version, meta.version);
+  assert.equal(browser.win.ClawChatMiniapp.version, meta.version);
+});
+
+test("example mini app manifest follows the manifest rules", () => {
+  const m = EXAMPLE_MANIFEST;
+  assert.equal(m.manifest_version, 1);
+  for (const key of ["name", "version", "entry"]) assert.equal(typeof m[key], "string");
+  assert.match(m.version, /^\d+\.\d+\.\d+$/);
+  const routes = m.pages.map((p) => p.route);
+  assert.ok(routes.includes(m.entry));
+  assert.ok(m.tabBar.list.length >= 2 && m.tabBar.list.length <= 5);
+  for (const tab of m.tabBar.list) assert.ok(routes.includes(tab.route), `${tab.route} must be a page`);
+  const colors = [m.tabBar.color, m.tabBar.selectedColor, m.tabBar.backgroundColor,
+    m.window.navigationBarBackgroundColor, m.window.backgroundColor, m.window.dark.navigationBarBackgroundColor];
+  for (const c of colors) assert.match(c, /^#[0-9A-F]{6}$/i);
+});
+
+test("miniapp-template is listed for both targets in the generated manifest", () => {
+  const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "livewares/manifest.json"), "utf8"));
+  const meta = JSON.parse(fs.readFileSync(path.join(TEMPLATE, "liveware.json"), "utf8"));
+  for (const target of ["openclaw", "hermes"]) {
+    const entry = manifest.livewares[target]["miniapp-template"];
+    assert.equal(entry.version, meta.version);
+    const files = entry.files.map((f) => f.path);
+    for (const f of ["miniapp-template/clawchat-miniapp.js", "miniapp-template/example/web/clawchat-miniapp.json",
+      "miniapp-template/README.md"]) {
+      assert.ok(files.includes(f), `${target} must ship ${f}`);
+    }
+    assert.ok(!files.some((f) => f.includes("/web/public/") || f.includes("__pycache__")), "no generated files");
   }
 });
