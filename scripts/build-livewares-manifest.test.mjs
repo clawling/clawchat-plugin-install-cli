@@ -87,8 +87,10 @@ function fakeBrowser({ hash = "", ua = DESKTOP_UA, dir = "", lang = "en" } = {})
     },
     go(n) {
       setImmediate(() => {
+        // Like browsers: an out-of-range or zero delta does nothing and fires nothing.
+        if (n === 0 || index + n < 0 || index + n >= entries.length) return;
         const prev = win.location.hash;
-        index = Math.max(0, Math.min(entries.length - 1, index + n));
+        index += n;
         setHash(entries[index].hash);
         fire(prev);
       });
@@ -120,11 +122,11 @@ function loadHelper(browser) {
 }
 
 async function startHelper(options = {}) {
-  const browser = fakeBrowser(options);
+  const browser = options.browser || fakeBrowser(options);
   const cc = loadHelper(browser);
   const routes = [];
   await cc.init({
-    manifest: EXAMPLE_MANIFEST,
+    manifest: options.manifest || EXAMPLE_MANIFEST,
     titleElement: options.titleElement,
     onRoute: (route, query, kind, info) => routes.push({ route, query: { ...query }, kind, depth: info.depth }),
   });
@@ -244,6 +246,100 @@ test("miniapp helper host actions return false outside ClawChat and only accept 
   assert.equal(inside.browser.win.location.href, "clawchat://liveware/share?path=%2F%23%2Fnote%2F1&title=A%20%26%20B");
   assert.equal(inside.cc.close(), true);
   assert.equal(inside.browser.win.location.href, "clawchat://liveware/close");
+});
+
+test("miniapp helper rejects share paths that a URL parser could turn into another host", async () => {
+  const { cc, browser } = await startHelper({ ua: PHONE_UA + " clawchat/1.9.0 ccshell/1" });
+  browser.win.location.href = "unchanged";
+  for (const path of ["/\t/evil.example", "/\n/evil.example", "/\\evil.example", "javascript:alert(1)",
+    "/ /evil.example", "x/y", "", null]) {
+    assert.equal(cc.share({ path }), false, JSON.stringify(path));
+  }
+  assert.equal(browser.win.location.href, "unchanged");
+});
+
+test("miniapp helper openChat targets the manifest owner agent with an encoded draft", async () => {
+  const { cc, browser } = await startHelper({
+    ua: PHONE_UA + " clawchat/1.9.0 ccshell/1",
+    manifest: { ...EXAMPLE_MANIFEST, owner_agent_id: "agt_example" },
+  });
+  assert.equal(cc.openChat({ draft: "hi there?" }), true);
+  assert.equal(browser.win.location.href, "clawchat://u/agt_example?chat=1&draft=hi%20there%3F");
+});
+
+test("miniapp helper tolerates malformed percent-encoding in routes", async () => {
+  const { last, cc } = await startHelper({ hash: "#/note/100%?q=%E0%A4" });
+  assert.deepEqual(last(), { route: "/note/100%", query: { q: "%E0%A4" }, kind: "launch", depth: 1 });
+  assert.equal(cc.pageWindow().navigationBarTitleText, "Note");
+});
+
+test("miniapp helper pageWindow merges the global window with the page override", async () => {
+  const { cc } = await startHelper();
+  const w = cc.pageWindow("/note/5");
+  assert.equal(w.navigationBarTitleText, "Note");
+  assert.equal(w.navigationBarBackgroundColor, EXAMPLE_MANIFEST.window.navigationBarBackgroundColor);
+  assert.equal(cc.pageWindow("/tags").navigationBarTitleText, EXAMPLE_MANIFEST.window.navigationBarTitleText);
+});
+
+test("miniapp helper serializes calls made while a history jump is in flight", async () => {
+  const { browser, cc, last } = await startHelper();
+  cc.navigateTo("/note/1");
+  cc.navigateTo("/note/2");
+  cc.switchTab("/tags");
+  cc.switchTab("/about"); // second tap before the first unwind finished
+  await tick();
+  await tick();
+  assert.deepEqual(last(), { route: "/about", query: {}, kind: "switchTab", depth: 1 });
+  assert.equal(browser.index(), 0);
+
+  cc.navigateTo("/note/3");
+  assert.equal(cc.navigateBack(1), true);
+  assert.equal(cc.navigateBack(1), true); // double tap: queued, then nothing left to pop
+  cc.navigateTo("/note/4"); // queued behind the back navigation
+  await tick();
+  await tick();
+  assert.equal(browser.index(), 1);
+  assert.deepEqual(last(), { route: "/note/4", query: {}, kind: "navigateTo", depth: 2 });
+  assert.deepEqual(browser.entries(), ["#/about", "#/note/4"]);
+});
+
+test("miniapp helper keeps the page depth across a reload", async () => {
+  const first = await startHelper();
+  first.cc.navigateTo("/note/1");
+  first.cc.navigateTo("/note/2");
+  // Reload: same history entries and state, a fresh helper instance.
+  const again = await startHelper({ browser: first.browser });
+  assert.deepEqual(again.last(), { route: "/note/2", query: {}, kind: "launch", depth: 3 });
+});
+
+test("miniapp helper redirects a host fragment change that would exceed the stack cap", async () => {
+  const { browser, cc, last } = await startHelper();
+  for (let i = 1; i < 10; i += 1) cc.navigateTo("/note/" + i);
+  browser.hostNavigate("#/note/77");
+  await tick();
+  assert.deepEqual(last(), { route: "/note/77", query: {}, kind: "redirectTo", depth: 10 });
+  assert.equal(browser.index(), 9);
+  browser.win.history.go(1); // forward onto the abandoned host entry is undone
+  await tick();
+  await tick();
+  assert.equal(browser.index(), 9);
+  assert.equal(cc.depth(), 10);
+});
+
+test("miniapp helper loads the manifest from the fallback path when the well-known one fails", async () => {
+  const browser = fakeBrowser();
+  const asked = [];
+  browser.win.fetch = (url) => {
+    asked.push(url);
+    if (url === "/clawchat-miniapp.json") return Promise.resolve({ ok: true, json: () => Promise.resolve(EXAMPLE_MANIFEST) });
+    return Promise.resolve({ ok: false, json: () => Promise.reject(new Error("unused")) });
+  };
+  const cc = loadHelper(browser);
+  const routes = [];
+  const m = await cc.init({ onRoute: (route) => routes.push(route) });
+  assert.deepEqual(asked, ["/.well-known/clawchat-miniapp.json", "/clawchat-miniapp.json"]);
+  assert.equal(m.entry, "/notes");
+  assert.deepEqual(routes, ["/notes"]);
 });
 
 test("miniapp helper turns visibilitychange into onShow / onHide", async () => {

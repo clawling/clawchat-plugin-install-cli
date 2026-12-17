@@ -62,8 +62,8 @@
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "c38f6651ce5ca9326e08147714598d368cc109f003395f0569bda58eb387df12",
-            "bytes": 9727
+            "sha256": "9d804ba3d61ab406b956e4d55ffeca033bf1a5336bbdaf1734eef9e51da3ba74",
+            "bytes": 10194
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -72,8 +72,8 @@
           },
           {
             "path": "miniapp-template/example/server.py",
-            "sha256": "c364cea18cda880a540eab5ef52e7e8a8df06d3b6ae31dd6094d7434d1ab5265",
-            "bytes": 4639
+            "sha256": "7258a90cfe5f941ecea10e61ae2c15ae6b31c02aa5c8e9623075d86905dc50cd",
+            "bytes": 4881
           },
           {
             "path": "miniapp-template/example/tools/fingerprint_assets.py",
@@ -169,8 +169,8 @@
           },
           {
             "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "c38f6651ce5ca9326e08147714598d368cc109f003395f0569bda58eb387df12",
-            "bytes": 9727
+            "sha256": "9d804ba3d61ab406b956e4d55ffeca033bf1a5336bbdaf1734eef9e51da3ba74",
+            "bytes": 10194
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -179,8 +179,8 @@
           },
           {
             "path": "miniapp-template/example/server.py",
-            "sha256": "c364cea18cda880a540eab5ef52e7e8a8df06d3b6ae31dd6094d7434d1ab5265",
-            "bytes": 4639
+            "sha256": "7258a90cfe5f941ecea10e61ae2c15ae6b31c02aa5c8e9623075d86905dc50cd",
+            "bytes": 4881
           },
           {
             "path": "miniapp-template/example/tools/fingerprint_assets.py",

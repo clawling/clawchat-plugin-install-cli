@@ -4,10 +4,11 @@
   var VERSION = "1.0.0";
   var MAX_DEPTH = 10;
   var MANIFEST_PATHS = ["/.well-known/clawchat-miniapp.json", "/clawchat-miniapp.json"];
-  var CAPSULE = {
-    mobile: { top: 6, side: 7, width: 87, height: 32 },
-    desktop: { top: 6, side: 12, width: 76, height: 27 },
-  };
+  var CAPSULE = { mobile: [6, 7, 87, 32], desktop: [6, 12, 76, 27] }; // top, side, width, height
+
+  function dec(s) {
+    try { return decodeURIComponent(s); } catch (e) { return s; }
+  }
 
   function create(win) {
     var doc = win.document;
@@ -16,7 +17,9 @@
     var opts = {};
     var manifest = null;
     var depth = 1;
-    var pending = null; // { route, kind } while history.go() unwinds to the bottom
+    var busy = false; // history.go() in flight
+    var queue = []; // calls made while busy
+    var pending = null; // { route, kind } to apply after go()
     var skipPops = 0;
     var listeners = { show: [], hide: [] };
 
@@ -24,18 +27,16 @@
       var h = String(hash || "").replace(/^#/, "");
       if (h.charAt(0) !== "/") return null;
       var i = h.indexOf("?");
-      var path = i < 0 ? h : h.slice(0, i);
       var query = {};
       if (i >= 0) {
         h.slice(i + 1).split("&").forEach(function (pair) {
           if (!pair) return;
           var j = pair.indexOf("=");
           var k = j < 0 ? pair : pair.slice(0, j);
-          var v = j < 0 ? "" : pair.slice(j + 1);
-          try { query[decodeURIComponent(k)] = decodeURIComponent(v.replace(/\+/g, " ")); } catch (e) { /* skip bad pair */ }
+          query[dec(k)] = j < 0 ? "" : dec(pair.slice(j + 1).replace(/\+/g, " "));
         });
       }
-      return { path: path, query: query, full: h };
+      return { path: i < 0 ? h : h.slice(0, i), query: query, full: h };
     }
 
     function normalize(route) {
@@ -46,13 +47,12 @@
 
     function match(path) {
       var pages = (manifest && manifest.pages) || [];
+      var b = path.split("/");
       for (var i = 0; i < pages.length; i++) {
         var a = String(pages[i].route || "").split("/");
-        var b = path.split("/");
-        if (a.length !== b.length) continue;
         var params = {};
-        var ok = a.every(function (seg, k) {
-          if (seg.charAt(0) === ":" && b[k]) { params[seg.slice(1)] = decodeURIComponent(b[k]); return true; }
+        var ok = a.length === b.length && a.every(function (seg, k) {
+          if (seg.charAt(0) === ":" && b[k]) { params[seg.slice(1)] = dec(b[k]); return true; }
           return seg === b[k];
         });
         if (ok) return { page: pages[i], params: params };
@@ -77,15 +77,22 @@
       hist[method]({ ccDepth: depth }, "", "#" + route);
     }
 
+    function go(n) {
+      busy = true;
+      hist.go(n);
+    }
+
+    function idle(fn) {
+      if (busy) queue.push(fn);
+      else fn();
+    }
+
     function emit(kind) {
       var r = current();
       var m = match(r.path);
       if (typeof opts.onRoute === "function") {
         opts.onRoute(r.path, r.query, kind, {
-          depth: depth,
-          isTab: isTab(r.path),
-          params: m ? m.params : {},
-          page: m ? m.page : null,
+          depth: depth, isTab: isTab(r.path), params: m ? m.params : {}, page: m ? m.page : null,
         });
       }
     }
@@ -93,58 +100,62 @@
     function toBottom(route, kind) {
       if (depth > 1) {
         pending = { route: route, kind: kind };
-        hist.go(-(depth - 1));
-        return;
+        return go(-(depth - 1));
       }
-      depth = 1;
       write("replaceState", route);
       emit(kind);
     }
 
-    // The host changed the fragment (tab bar, home button, warm instance, shared link):
-    // the browser added an entry without our state.
+    // Host changed the fragment: a new entry without our state. Mark it so a later
+    // forward navigation onto it is undone.
     function external() {
       var r = current();
       depth += 1;
+      write("replaceState", r.full);
       if (r.path === entry()) return toBottom(r.full, "reLaunch");
       if (isTab(r.path)) return toBottom(r.full, "switchTab");
       if (depth > MAX_DEPTH) {
         depth -= 1;
         pending = { route: r.full, kind: "redirectTo" };
-        hist.go(-1);
-        return;
+        return go(-1);
       }
-      write("replaceState", r.full);
       emit("navigateTo");
     }
 
     function onPop(ev) {
-      if (skipPops > 0) { skipPops -= 1; return; }
+      busy = false;
       var st = ev && ev.state;
       var d = st && typeof st.ccDepth === "number" ? st.ccDepth : 0;
-      if (pending) {
-        if (!d) return;
-        var p = pending;
-        pending = null;
+      if (skipPops > 0) {
+        skipPops -= 1;
+      } else if (pending && d) {
         depth = d;
-        write("replaceState", p.route);
-        emit(p.kind);
-        return;
+        if (pending.kind !== "redirectTo" && d > 1) {
+          go(-(d - 1));
+        } else {
+          var p = pending;
+          pending = null;
+          write("replaceState", p.route);
+          emit(p.kind);
+        }
+      } else {
+        pending = null;
+        if (!d) external();
+        else if (d > depth) {
+          // Undo forward navigation.
+          skipPops = 1;
+          go(depth - d);
+        } else {
+          depth = d;
+          emit("navigateBack");
+        }
       }
-      if (!d) return external();
-      if (d > depth) {
-        // Forward navigation is not offered by the shell; undo it.
-        skipPops = 1;
-        hist.go(depth - d);
-        return;
-      }
-      depth = d;
-      emit("navigateBack");
+      while (!busy && queue.length) queue.shift()();
     }
 
     function onHashChange() {
       var st = hist.state;
-      if (pending || (st && typeof st.ccDepth === "number")) return;
+      if (busy || (st && typeof st.ccDepth === "number")) return;
       external();
     }
 
@@ -167,8 +178,9 @@
       return true;
     }
 
+    // Same-host path only: no scheme, "//", backslash, space or control characters.
     function relativePath(p) {
-      return typeof p === "string" && /^[/#]/.test(p) && !/^\/\/|[\\]|^[^#?]*:/.test(p);
+      return typeof p === "string" && /^[/#]/.test(p) && !/^\/\/|[\x00-\x20\x7f\\]|^[^#?]*:/.test(p);
     }
 
     var cc = {
@@ -178,12 +190,8 @@
         var started = function (m) {
           manifest = m && typeof m === "object" ? m : null;
           var st = hist.state;
-          if (st && typeof st.ccDepth === "number") {
-            depth = st.ccDepth;
-          } else {
-            depth = 1;
-            write("replaceState", current().full);
-          }
+          if (st && typeof st.ccDepth === "number") depth = st.ccDepth;
+          else write("replaceState", current().full);
           win.addEventListener("popstate", onPop);
           win.addEventListener("hashchange", onHashChange);
           doc.addEventListener("visibilitychange", function () {
@@ -201,31 +209,46 @@
       depth: function () { return depth; },
       isTab: isTab,
       pageWindow: function (path) {
-        var base = (manifest && manifest.window) || {};
-        var m = match(path || current().path);
-        var own = (m && m.page.window) || {};
         var out = {};
-        Object.keys(base).forEach(function (k) { out[k] = base[k]; });
-        Object.keys(own).forEach(function (k) { out[k] = own[k]; });
+        var m = match(path || current().path);
+        [(manifest && manifest.window) || {}, (m && m.page.window) || {}].forEach(function (w) {
+          Object.keys(w).forEach(function (k) { out[k] = w[k]; });
+        });
         return out;
       },
       navigateTo: function (route) {
         var r = normalize(route);
-        if (depth >= MAX_DEPTH) return cc.redirectTo(r);
-        depth += 1;
-        write("pushState", r);
-        emit("navigateTo");
+        idle(function () {
+          if (depth >= MAX_DEPTH) {
+            write("replaceState", r);
+            return emit("redirectTo");
+          }
+          depth += 1;
+          write("pushState", r);
+          emit("navigateTo");
+        });
       },
       redirectTo: function (route) {
-        write("replaceState", normalize(route));
-        emit("redirectTo");
+        var r = normalize(route);
+        idle(function () {
+          write("replaceState", r);
+          emit("redirectTo");
+        });
       },
-      switchTab: function (route) { toBottom(normalize(route), "switchTab"); },
-      reLaunch: function (route) { toBottom(normalize(route || entry()), "reLaunch"); },
+      switchTab: function (route) {
+        var r = normalize(route);
+        idle(function () { toBottom(r, "switchTab"); });
+      },
+      reLaunch: function (route) {
+        var r = normalize(route || entry());
+        idle(function () { toBottom(r, "reLaunch"); });
+      },
       navigateBack: function (n) {
-        var steps = Math.min(Math.max(1, n | 0), depth - 1);
-        if (steps < 1) return false;
-        hist.go(-steps);
+        if (!busy && depth <= 1) return false;
+        idle(function () {
+          var steps = Math.min(Math.max(1, n | 0), depth - 1);
+          if (steps >= 1) go(-steps);
+        });
         return true;
       },
       setTitle: function (text) {
@@ -237,12 +260,11 @@
       isInClawChat: function () { return /\bclawchat\/\d+/i.test(ua()); },
       capsuleRect: function () {
         if (!cc.isInClawChatShell()) return null;
-        var g = /Android|iPhone|iPad|iPod|Mobile/.test(ua()) ? CAPSULE.mobile : CAPSULE.desktop;
-        var el = doc.documentElement;
-        var rtl = (el && (el.dir || "").toLowerCase() === "rtl") || /^ar\b/i.test((el && el.lang) || "");
-        var w = win.innerWidth || 0;
-        var left = rtl ? g.side : w - g.side - g.width;
-        return { top: g.top, left: left, width: g.width, height: g.height, right: left + g.width, bottom: g.top + g.height };
+        var g = CAPSULE[/Android|iPhone|iPad|iPod|Mobile/.test(ua()) ? "mobile" : "desktop"];
+        var el = doc.documentElement || {};
+        var rtl = (el.dir || "").toLowerCase() === "rtl" || /^ar\b/i.test(el.lang || "");
+        var left = rtl ? g[1] : (win.innerWidth || 0) - g[1] - g[2];
+        return { top: g[0], left: left, width: g[2], height: g[3], right: left + g[2], bottom: g[0] + g[3] };
       },
       share: function (o) {
         o = o || {};

@@ -6,7 +6,7 @@ Usage: python3 server.py [--port 8787]
 import argparse
 import json
 import os
-import posixpath
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -20,6 +20,7 @@ NO_STORE = "no-store, no-cache, max-age=0, must-revalidate"
 TYPES = {".js": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8",
          ".png": "image/png", ".svg": "image/svg+xml", ".woff2": "font/woff2"}
 MAX_BODY = 16 * 1024
+ASSET_NAME = re.compile(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+")
 
 NOTES = {"1": {"id": "1", "title": "Welcome", "body": "Tap a note to open it.", "tag": "start"}}
 LOCK = threading.Lock()
@@ -58,9 +59,10 @@ class Handler(BaseHTTPRequestHandler):
             with open(os.path.join(OUT, "index.html"), "rb") as fh:
                 return self.send(200, fh.read(), "text/html; charset=utf-8", NO_STORE)
         if path.startswith("/assets/"):
-            name = posixpath.basename(path)
+            name = path[len("/assets/"):]
             full = os.path.join(OUT, "assets", name)
-            if name and name == path[len("/assets/"):] and os.path.isfile(full):
+            # Plain file names only: no separators, no "..", nothing outside assets/.
+            if ASSET_NAME.fullmatch(name) and os.path.isfile(full):
                 with open(full, "rb") as fh:
                     ctype = TYPES.get(os.path.splitext(name)[1], "application/octet-stream")
                     return self.send(200, fh.read(), ctype, IMMUTABLE)
@@ -83,7 +85,10 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         if urlsplit(self.path).path != "/api/notes":
             return self.send_json(405, {"error": "method_not_allowed"})
-        length = int(self.headers.get("Content-Length") or 0)
+        try:
+            length = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            return self.send_json(400, {"error": "bad_content_length"})
         if length <= 0 or length > MAX_BODY:
             return self.send_json(413, {"error": "body_size"})
         try:

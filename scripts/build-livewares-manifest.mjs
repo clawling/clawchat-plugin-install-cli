@@ -34,10 +34,18 @@ const LAYOUT = {
   },
 };
 
+// Local build output (the mini app example writes web/public/ when run in place)
+// and Python bytecode never ship.
+function isGenerated(p) {
+  const rel = path.relative(LIVEWARES_DIR, p).split(path.sep).join("/");
+  return path.basename(p) === "__pycache__" || /(^|\/)web\/public$/.test(rel);
+}
+
 function listFilesRecursive(root) {
   const out = [];
   for (const entry of fs.readdirSync(root, { withFileTypes: true })) {
     const p = path.join(root, entry.name);
+    if (entry.isDirectory() && isGenerated(p)) continue;
     if (entry.isDirectory()) out.push(...listFilesRecursive(p));
     else out.push(p);
   }
