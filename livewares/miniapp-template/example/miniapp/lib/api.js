@@ -26,11 +26,11 @@ function getNote(id) {
 }
 
 function createNote(payload) {
-  return cc.request({ path: "/api/notes", method: "POST", data: payload }).then((res) => res.data);
+  return cc.request({ path: "/api/notes", method: "POST", body: payload }).then((res) => res.data);
 }
 
 function updateNote(id, payload) {
-  return cc.request({ path: "/api/notes/" + encodeURIComponent(id), method: "PUT", data: payload }).then((res) => res.data);
+  return cc.request({ path: "/api/notes/" + encodeURIComponent(id), method: "PUT", body: payload }).then((res) => res.data);
 }
 
 function deleteNote(id) {

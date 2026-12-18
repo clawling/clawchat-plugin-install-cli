@@ -25,7 +25,7 @@ Page({
   },
 
   _setNavTitle(title) {
-    if (typeof cc.setNavigationBarTitle === "function" && title) {
+    if (title) {
       cc.setNavigationBarTitle({ title });
     }
   },
@@ -122,11 +122,10 @@ Page({
     const note = this.data.note;
     if (!note) return;
     cc.share({
-      path: "#/note/" + note.id,
+      path: "/note/" + encodeURIComponent(note.id),
       title: note.title,
-      desc: (note.body || "").slice(0, 80),
     }).catch(() => {
-      cc.showToast({ title: "Share cancelled" });
+      cc.showToast({ title: "Unable to share" });
     });
   },
 

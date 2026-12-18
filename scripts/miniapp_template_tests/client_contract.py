@@ -21,6 +21,8 @@ MAX_TAB_TEXT_UTF16 = 16
 MAX_PACKAGE_PATH_LEN = 512
 MAX_SEMVER_LEN = 64
 MAX_SEMVER_NUM_DIGITS = 9
+MAX_ROUTES = 50
+MAX_ROUTE_MATCH_LEN = 200
 
 TEXT_EXTENSIONS = frozenset({".js", ".json", ".tpl", ".css", ".txt"})
 ASSET_EXTENSIONS = frozenset(
@@ -51,6 +53,11 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
 PACKAGE_URL_RE = re.compile(r"^(/[A-Za-z0-9._~-]+)+$", re.ASCII)
 PAGE_NAME_RE = re.compile(r"^[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*$", re.ASCII)
 HEX_COLOR_RE = re.compile(r"^#[0-9A-Fa-f]{6}$", re.ASCII)
+ROUTE_PARAM_RE = re.compile(r"^:[A-Za-z_][A-Za-z0-9_]*$", re.ASCII)
+
+
+def _is_printable_ascii(text: str) -> bool:
+    return all(0x20 <= ord(ch) <= 0x7E for ch in text)
 
 
 class ContractError(ValueError):
@@ -200,6 +207,7 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
             raise ContractError(f"size mismatch: {len(zip_bytes)} != {manifest['size']}")
 
     files: dict[str, bytes] = {}
+    seen_lower: dict[str, str] = {}
     unpacked_total = 0
 
     with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
@@ -212,6 +220,8 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
                 raise ContractError(f"encrypted entry: {name}")
             if zi.is_dir() or name.endswith("/"):
                 raise ContractError(f"directory entry not allowed: {name}")
+            if not _is_printable_ascii(name):
+                raise ContractError(f"entry path must be printable ASCII (0x20-0x7E): {name!r}")
             if name.startswith("/") or "\\" in name or ":" in name:
                 raise ContractError(f"disallowed entry path: {name}")
             segs = name.split("/")
@@ -220,15 +230,20 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
             mode = zi.external_attr >> 16
             if stat.S_ISLNK(mode):
                 raise ContractError(f"symlink entry not allowed: {name}")
-            if name in files:
-                raise ContractError(f"duplicate entry: {name}")
+            lower_name = name.lower()
+            if lower_name in seen_lower:
+                raise ContractError(
+                    f"duplicate entry (case-insensitive): {name} conflicts with {seen_lower[lower_name]}"
+                )
+            seen_lower[lower_name] = name
 
             data = zf.read(zi)
             unpacked_total += len(data)
             if unpacked_total > MAX_UNPACKED_BYTES:
                 raise ContractError(f"unpacked size exceeds {MAX_UNPACKED_BYTES}")
 
-            ext = os.path.splitext(name)[1].lower()
+            raw_ext = os.path.splitext(name)[1]
+            ext = raw_ext.lower() if name.startswith("assets/") else raw_ext
             if name.startswith("assets/"):
                 if ext not in ASSET_EXTENSIONS:
                     raise ContractError(f"unexpected asset extension: {name}")
@@ -277,14 +292,32 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
         routes = app["routes"]
         if not isinstance(routes, list):
             raise ContractError("routes must be a list")
-        for r in routes:
+        if len(routes) > MAX_ROUTES:
+            raise ContractError(f"too many routes: {len(routes)} > {MAX_ROUTES}")
+        for idx, r in enumerate(routes):
             if not isinstance(r, dict):
-                raise ContractError("route entry must be an object")
+                raise ContractError(f"routes[{idx}] must be an object")
             m = r.get("match")
             if not isinstance(m, str) or not m.startswith("#/"):
-                raise ContractError(f"invalid route match: {m!r}")
-            if r.get("page") not in pages_set:
-                raise ContractError(f"route page not in pages: {r.get('page')!r}")
+                raise ContractError(f"routes[{idx}].match invalid: {m!r}")
+            if _utf16_len(m) > MAX_ROUTE_MATCH_LEN:
+                raise ContractError(f"routes[{idx}].match exceeds {MAX_ROUTE_MATCH_LEN} chars")
+            if "?" in m:
+                raise ContractError(f"routes[{idx}].match must not contain '?': {m!r}")
+            segs = m[2:].split("/")
+            seen_params: set[str] = set()
+            for seg in segs:
+                if not seg:
+                    raise ContractError(f"routes[{idx}].match has empty segment: {m!r}")
+                if seg.startswith(":"):
+                    if not ROUTE_PARAM_RE.fullmatch(seg):
+                        raise ContractError(f"routes[{idx}].match invalid param {seg!r}")
+                    param_name = seg[1:]
+                    if param_name in seen_params:
+                        raise ContractError(f"routes[{idx}].match duplicate param ':{param_name}'")
+                    seen_params.add(param_name)
+            if not isinstance(r.get("page"), str) or r.get("page") not in pages_set:
+                raise ContractError(f"routes[{idx}].page not in pages: {r.get('page')!r}")
 
     if "window" in app:
         _check_window(app["window"], "window")

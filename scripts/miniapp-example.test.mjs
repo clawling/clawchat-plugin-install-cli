@@ -51,12 +51,23 @@ function fakeCc({ request, storage = {} } = {}) {
     },
     navigateBack: () => Promise.resolve(),
     switchTab: () => Promise.resolve(),
+    setNavigationBarTitle: (o) => {
+      calls.titles.push(o.title);
+      return Promise.resolve();
+    },
     share: (o) => {
       calls.share.push(o);
       return Promise.resolve();
     },
     openChat: () => Promise.resolve(),
-    getSystemInfo: () => ({ lang: "en", theme: "light", runtime: 1 }),
+    getSystemInfo: () => ({
+      lang: "en",
+      theme: "light",
+      platform: "ios",
+      safeArea: { top: 0, right: 0, bottom: 34, left: 0 },
+      capsule: { top: 44, right: 12, width: 88, height: 32 },
+      runtime: 1,
+    }),
     getViewer: () => ({ userId: "user-1" }),
   };
   return { cc, store, calls };
@@ -93,7 +104,7 @@ function loadPage(name, cc) {
   return inst;
 }
 
-const ok = (data) => Promise.resolve({ status: 200, data, header: {} });
+const ok = (data) => Promise.resolve({ status: 200, data });
 
 test("parseTagsInput keeps tags named like Object.prototype members", () => {
   const api = loadModule("lib/api.js", fakeCc().cc, () => {});
@@ -124,7 +135,9 @@ test("notes page keeps a draft edited while the save is in flight", async () => 
   const { cc, store, calls } = fakeCc({
     request: (o) => {
       if (o.method === "POST") {
-        sent.push(o.data);
+        assert.equal(o.data, undefined);
+        assert.equal(o.header, undefined);
+        sent.push(o.body);
         return pending.promise;
       }
       return ok({ notes: [] });
@@ -136,7 +149,7 @@ test("notes page keeps a draft edited while the save is in flight", async () => 
   page.onCreate();
   page.onTitleInput({ detail: { value: "Second" } });
   await flush();
-  pending.resolve({ status: 201, data: { id: "n1" }, header: {} });
+  pending.resolve({ status: 201, data: { id: "n1" } });
   await flush();
   assert.equal(sent[0].title, "First");
   assert.equal(page.data.draftTitle, "Second");
@@ -184,9 +197,9 @@ test("notes page ignores a list response that a newer load superseded", async ()
   page.onLoad({});
   page.loadNotes("");
   page.loadNotes("work");
-  second.resolve({ status: 200, data: { notes: [{ id: "new" }] }, header: {} });
+  second.resolve({ status: 200, data: { notes: [{ id: "new" }] } });
   await flush();
-  first.resolve({ status: 200, data: { notes: [{ id: "old" }] }, header: {} });
+  first.resolve({ status: 200, data: { notes: [{ id: "old" }] } });
   await flush();
   assert.deepEqual(page.data.notes.map((n) => n.id), ["new"]);
 });
@@ -201,7 +214,7 @@ test("notes page shows an error with retry when the list request fails", async (
   assert.equal(page.data.error, "The request timed out.");
 });
 
-test("note page works without cc.setNavigationBarTitle and shares a routable hash path", async () => {
+test("note page sets navigation bar title directly and shares a route path without #", async () => {
   const { cc, calls } = fakeCc({
     request: () => ok({ id: "abc", title: "Groceries", body: "milk", tags: ["home"] }),
   });
@@ -209,22 +222,51 @@ test("note page works without cc.setNavigationBarTitle and shares a routable has
   page.onLoad({ id: "abc" });
   await flush();
   assert.equal(page.data.note.title, "Groceries");
+  assert.deepEqual(calls.titles, ["Groceries"]);
   page.onShare();
   await flush();
-  assert.equal(calls.share[0].path, "#/note/abc");
-  assert.equal(calls.share[0].title, "Groceries");
+  assert.deepEqual(calls.share[0], { path: "/note/abc", title: "Groceries" });
+  assert.equal("desc" in calls.share[0], false);
+  const noteSrc = fs.readFileSync(path.join(PKG, "pages", "note.js"), "utf8");
+  assert.doesNotMatch(noteSrc, /typeof\s+cc\.setNavigationBarTitle/);
 });
 
-test("note page sets the navigation bar title when the runtime offers it", async () => {
-  const { cc, calls } = fakeCc({ request: () => ok({ id: "abc", title: "Groceries", body: "", tags: [] }) });
-  cc.setNavigationBarTitle = (o) => {
-    calls.titles.push(o.title);
-    return Promise.resolve();
-  };
+test("note page updates a note with cc.request body and refreshes the title", async () => {
+  const sent = [];
+  const { cc, calls } = fakeCc({
+    request: (o) => {
+      if (o.method === "PUT") {
+        assert.equal(o.data, undefined);
+        assert.equal(o.header, undefined);
+        sent.push(o.body);
+        return ok({ id: "abc", title: o.body.title, body: o.body.body, tags: o.body.tags });
+      }
+      return ok({ id: "abc", title: "Old", body: "body", tags: [] });
+    },
+  });
   const page = loadPage("note", cc);
   page.onLoad({ id: "abc" });
   await flush();
-  assert.deepEqual(calls.titles, ["Groceries"]);
+  page.onStartEdit();
+  page.onTitleInput({ detail: { value: "Updated" } });
+  page.onSaveEdit();
+  await flush();
+  assert.deepEqual(sent, [{ title: "Updated", body: "body", tags: [] }]);
+  assert.deepEqual(calls.titles, ["Old", "Updated"]);
+});
+
+test("about page reads runtime info from cc.getSystemInfo without nonexistent version fields", () => {
+  const { cc } = fakeCc();
+  const page = loadPage("about", cc);
+  page.onShow();
+  assert.equal(page.data.version, "1.0.0");
+  assert.equal(page.data.runtime, "1");
+  assert.equal(page.data.platform, "ios");
+  assert.equal(page.data.theme, "light");
+  assert.equal(page.data.lang, "en");
+  assert.equal(page.data.userId, "user-1");
+  const aboutSrc = fs.readFileSync(path.join(PKG, "pages", "about.js"), "utf8");
+  assert.doesNotMatch(aboutSrc, /info\.(appVersion|version)\b/);
 });
 
 test("example page scripts use no DOM or network globals", () => {

@@ -1,6 +1,8 @@
+const APP_VERSION = "1.0.0";
+
 Page({
   data: {
-    version: "1.0.0",
+    version: APP_VERSION,
     runtime: "",
     platform: "",
     theme: "",
@@ -12,7 +14,6 @@ Page({
     const info = cc.getSystemInfo() || {};
     const viewer = cc.getViewer() || {};
     this.setData({
-      version: info.appVersion || info.version || "1.0.0",
       runtime: info.runtime !== undefined ? String(info.runtime) : "1",
       platform: info.platform || "unknown",
       theme: info.theme || "light",
