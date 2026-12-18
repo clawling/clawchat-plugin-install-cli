@@ -104,22 +104,32 @@ Page({
       cc.showToast({ title: "Enter a title first" });
       return;
     }
+    // The inputs stay editable while the request is in flight: remember what
+    // was sent and clear the draft only if nobody typed since.
+    const sent = {
+      draftTitle: this.data.draftTitle,
+      draftBody: this.data.draftBody,
+      draftTags: this.data.draftTags,
+    };
     const payload = {
       title,
-      body: this.data.draftBody,
-      tags: api.parseTagsInput(this.data.draftTags),
+      body: sent.draftBody,
+      tags: api.parseTagsInput(sent.draftTags),
     };
     this.setData({ saving: true });
     api
       .createNote(payload)
       .then(() => {
-        this.setData({
-          draftTitle: "",
-          draftBody: "",
-          draftTags: "",
-          saving: false,
-        });
-        cc.storage.remove(DRAFT_KEY).catch(() => {});
+        const unchanged =
+          this.data.draftTitle === sent.draftTitle &&
+          this.data.draftBody === sent.draftBody &&
+          this.data.draftTags === sent.draftTags;
+        if (unchanged) {
+          this.setData({ draftTitle: "", draftBody: "", draftTags: "", saving: false });
+          cc.storage.remove(DRAFT_KEY).catch(() => {});
+        } else {
+          this.setData({ saving: false });
+        }
         this.loadNotes(this.data.activeTag);
       })
       .catch((err) => {

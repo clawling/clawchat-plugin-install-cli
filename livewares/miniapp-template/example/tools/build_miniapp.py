@@ -30,8 +30,12 @@ from typing import Any, Iterator
 
 try:
     import fcntl
-except ImportError:  # pragma: no cover - non-POSIX fallback
+except ImportError:  # pragma: no cover - Windows
     fcntl = None  # type: ignore[assignment]
+try:
+    import msvcrt
+except ImportError:  # pragma: no cover - POSIX
+    msvcrt = None  # type: ignore[assignment]
 
 EXAMPLE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_SRC = os.path.join(EXAMPLE_DIR, "miniapp")
@@ -193,22 +197,67 @@ def atomic_write_bytes(path: str, data: bytes) -> None:
     _fsync_dir(parent)
 
 
+class LockUnavailable(Exception):
+    pass
+
+
 @contextlib.contextmanager
 def dist_lock(dist_dir: str) -> Iterator[None]:
+    """Exclusive inter-process lock on dist/ for a whole build or rollback.
+
+    Raises LockUnavailable when no lock primitive exists: writes never run
+    unprotected.
+    """
     os.makedirs(dist_dir, exist_ok=True)
-    if fcntl is None:
-        yield
-        return
     lock_path = os.path.join(dist_dir, ".lock")
     fh = open(lock_path, "a+b")
     try:
-        fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
-        try:
-            yield
-        finally:
-            fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        if fcntl is not None:
+            fcntl.flock(fh.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                fcntl.flock(fh.fileno(), fcntl.LOCK_UN)
+        elif msvcrt is not None:
+            fh.seek(0)
+            while True:
+                try:
+                    msvcrt.locking(fh.fileno(), msvcrt.LK_LOCK, 1)
+                    break
+                except OSError:
+                    continue  # LK_LOCK gave up after ~10 s; keep waiting
+            try:
+                yield
+            finally:
+                fh.seek(0)
+                msvcrt.locking(fh.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            raise LockUnavailable("no file lock available on this platform")
     finally:
         fh.close()
+
+
+def reconcile_manifest(dist_dir: str, releases: list[dict[str, Any]], errors: list[tuple[str, str]]) -> bool:
+    """Make the live manifest match the newest live release in the history.
+
+    releases.json is written before the manifest, so an interrupted build or
+    rollback leaves the history ahead of the manifest; finishing the write
+    here makes every operation recoverable by simply running it again.
+    Returns True when the manifest had to be rewritten. Call under dist_lock.
+    """
+    live = _live_releases(releases)
+    if not live:
+        return False
+    target = live[-1]
+    expected = serialize_manifest(target["manifest"])
+    manifest_path = os.path.join(dist_dir, "clawchat-miniapp.json")
+    if _file_equals(manifest_path, expected):
+        return False
+    if not os.path.isfile(os.path.join(dist_dir, "pkg", target["sha256"])):
+        errors.append((manifest_path, f"package of release {target['version']} is missing; cannot repair dist"))
+        return False
+    atomic_write_bytes(manifest_path, expected)
+    return True
 
 
 def _validate_i18n_map(
@@ -871,6 +920,8 @@ def run_build(
 
     with dist_lock(dist_dir):
         releases = load_releases(dist_dir, errors)
+        if not errors:
+            reconcile_manifest(dist_dir, releases, errors)
         if errors:
             _emit_diagnostics(warnings, errors, err)
             return 1
@@ -938,9 +989,18 @@ def run_rollback(
 
     with dist_lock(dist_dir):
         releases = load_releases(dist_dir, errors)
+        repaired = False if errors else reconcile_manifest(dist_dir, releases, errors)
         if errors:
             _emit_diagnostics([], errors, err)
             return 1
+        if repaired:
+            # An earlier build or rollback stopped after writing the history:
+            # finishing it is this run's whole effect, never a second step back.
+            current = _live_releases(releases)[-1]
+            print(f"repaired: manifest now matches release {current['version']} "
+                  "(an earlier run was interrupted); run --rollback again if you still need to go back",
+                  file=out)
+            return 0
         live = _live_releases(releases)
         if len(live) < 2:
             errors.append((releases_path, "need at least 2 live releases to roll back"))
@@ -999,9 +1059,13 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
-    if args.rollback:
-        return run_rollback(args.dist)
-    return run_build(args.src, args.meta, args.dist, check_only=args.check)
+    try:
+        if args.rollback:
+            return run_rollback(args.dist)
+        return run_build(args.src, args.meta, args.dist, check_only=args.check)
+    except LockUnavailable as exc:
+        print(f"error: {args.dist}: {exc}; refusing to write", file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":

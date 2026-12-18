@@ -27,7 +27,7 @@ Run these from the repo root unless noted.
 |---------|--------------|
 | `pnpm build` | `pnpm -r build` — `tsdown` produces `dist/index.cjs` and `dist/index.d.cts` for each package |
 | `pnpm typecheck` | `pnpm -r typecheck` — `tsc --noEmit` with the shared strict settings in `tsconfig.base.json` |
-| `pnpm test` | `pnpm -r test` — Vitest in each package, then the atomic-write gate, then `node --test` for sync-skills, build-livewares-manifest, skill-frontmatter, release-guard and check-atomic-writes, then `python3 -B -m unittest discover -s scripts/miniapp_template_tests` for the mini app template builder and server (requires Python >= 3.9, standard library only) |
+| `pnpm test` | `pnpm -r test` — Vitest in each package, then the atomic-write gate, then `node --test` for sync-skills, build-livewares-manifest, the mini app example page scripts (`miniapp-example`), skill-frontmatter, release-guard and check-atomic-writes, then `python3 -B -m unittest discover -s scripts/miniapp_template_tests` for the mini app template builder and server (requires Python >= 3.9, standard library only) |
 | `pnpm clean` | Remove `dist/` from each package |
 | `pnpm skills:manifest` | `node scripts/build-skills-manifest.mjs` — regenerate `skills/manifest.json` from the `SKILL.md` tree after editing a skill |
 | `pnpm skills:check` | `node scripts/build-skills-manifest.mjs --check` — manual pre-release check that fails when the committed manifest is stale |

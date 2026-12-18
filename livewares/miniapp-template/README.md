@@ -184,6 +184,11 @@ python3 tools/build_miniapp.py --rollback
 The rolled-back version stays recorded in `dist/releases.json` so future releases must still bump
 past it.
 
+Builds and rollbacks hold a file lock on `dist/` (and refuse to write on a platform without one).
+`dist/releases.json` is written before the manifest; if a build or rollback is interrupted, running
+the same command again first brings the manifest in line with the history and stops there, so a
+retried rollback never steps back twice.
+
 ## Offline behaviour
 
 Because the zip is cached locally on the device, pages and `cc.storage` continue to open offline.

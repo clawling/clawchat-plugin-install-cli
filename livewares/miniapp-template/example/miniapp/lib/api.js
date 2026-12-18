@@ -1,16 +1,12 @@
 function parseTagsInput(raw) {
   if (!raw || typeof raw !== "string") return [];
-  const out = [];
-  const seen = {};
+  const seen = new Set();
   const parts = raw.split(",");
-  for (let i = 0; i < parts.length; i += 1) {
+  for (let i = 0; i < parts.length && seen.size < 8; i += 1) {
     const tag = parts[i].trim();
-    if (tag && !seen[tag] && out.length < 8) {
-      seen[tag] = true;
-      out.push(tag);
-    }
+    if (tag) seen.add(tag);
   }
-  return out;
+  return Array.from(seen);
 }
 
 function errorMessage(err) {

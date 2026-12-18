@@ -178,11 +178,58 @@ class BuildMiniAppTests(unittest.TestCase):
             fh.write(b'{"stale": true}\n')
         rc, out, err = self._run_build(ex)
         self.assertEqual(rc, 0, msg=err)
-        self.assertNotIn("already current", out)
         with open(manifest_path, "rb") as fh:
             self.assertEqual(fh.read(), good)
         with open(os.path.join(ex, "dist", "releases.json"), encoding="utf-8") as fh:
             self.assertEqual(len(json.load(fh)), 1)
+
+    def test_interrupted_rollback_is_completed_by_running_it_again(self) -> None:
+        ex = self._fresh_example()
+        self.assertEqual(self._run_build(ex)[0], 0)
+        self._mutate_meta(ex, version="1.1.0")
+        self.assertEqual(self._run_build(ex)[0], 0)
+        dist = os.path.join(ex, "dist")
+        manifest_path = os.path.join(dist, "clawchat-miniapp.json")
+
+        real_write = builder.atomic_write_bytes
+
+        def fail_on_manifest(path, data):
+            if os.path.basename(path) == "clawchat-miniapp.json":
+                raise OSError("simulated crash before the manifest write")
+            return real_write(path, data)
+
+        builder.atomic_write_bytes = fail_on_manifest
+        try:
+            with self.assertRaises(OSError):
+                self._run_rollback(ex)
+        finally:
+            builder.atomic_write_bytes = real_write
+        with open(manifest_path, encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.1.0")
+
+        rc, out, err = self._run_rollback(ex)
+        self.assertEqual(rc, 0, msg=err)
+        self.assertIn("repaired", out)
+        with open(manifest_path, encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["version"], "1.0.0")
+        # Completing the interrupted rollback must not step back a second time.
+        self.assertEqual(self._run_rollback(ex)[0], 1)
+
+    def test_refuses_to_write_without_a_file_lock(self) -> None:
+        ex = self._fresh_example()
+        saved = (builder.fcntl, builder.msvcrt)
+        builder.fcntl = None
+        builder.msvcrt = None
+        try:
+            rc = builder.main([
+                "--src", os.path.join(ex, "miniapp"),
+                "--meta", os.path.join(ex, "miniapp.meta.json"),
+                "--dist", os.path.join(ex, "dist"),
+            ])
+        finally:
+            builder.fcntl, builder.msvcrt = saved
+        self.assertEqual(rc, 1)
+        self.assertFalse(os.path.exists(os.path.join(ex, "dist", "clawchat-miniapp.json")))
 
     def test_corrupt_release_history_fails_closed(self) -> None:
         ex = self._fresh_example()
