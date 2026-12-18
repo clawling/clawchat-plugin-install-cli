@@ -33,6 +33,8 @@ def _load_module(name: str, file_path: str):
 
 builder = _load_module("miniapp_builder_for_server_test", BUILDER_PATH)
 server_mod = _load_module("miniapp_server_under_test", SERVER_PATH)
+# Keep test output readable: the handler's access log goes to stderr.
+server_mod.MiniAppHandler.log_message = lambda self, *args: None
 
 
 class MiniAppServerTests(unittest.TestCase):
