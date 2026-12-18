@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClawChat Mini App</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #111827;
+      --muted: #6b7280;
+      --border: #e5e7eb;
+      --accent: #2563eb;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0e1014;
+        --card: #16181d;
+        --text: #f3f4f6;
+        --muted: #9ca3af;
+        --border: #272b34;
+        --accent: #60a5fa;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+    }
+    main {
+      width: 100%;
+      max-width: 420px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 28px 24px;
+      text-align: center;
+    }
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-size: 20px;
+      font-weight: 600;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+      font-size: 15px;
+    }
+    .meta {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .meta[hidden] { display: none; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="badge">ClawChat</div>
+    <h1 id="title">ClawChat Mini App</h1>
+    <p id="message">This is a ClawChat mini app — please update ClawChat to the latest version to open it.</p>
+    <p id="app-meta" class="meta" hidden></p>
+  </main>
+  <script>
+    (function () {
+      var MESSAGES = {
+        en: {
+          title: "ClawChat Mini App",
+          body: "This is a ClawChat mini app — please update ClawChat to the latest version to open it."
+        },
+        zh: {
+          title: "ClawChat 小程序",
+          body: "这是一个 ClawChat 小程序，请将 ClawChat 更新到最新版本后打开。"
+        },
+        zh_Hant: {
+          title: "ClawChat 小程式",
+          body: "這是一個 ClawChat 小程式，請將 ClawChat 更新至最新版本後開啟。"
+        },
+        ja: {
+          title: "ClawChat ミニアプリ",
+          body: "これは ClawChat ミニアプリです。開くには ClawChat を最新バージョンに更新してください。"
+        },
+        ko: {
+          title: "ClawChat 미니앱",
+          body: "ClawChat 미니앱입니다. 열려면 ClawChat을 최신 버전으로 업데이트해 주세요."
+        },
+        es: {
+          title: "Mini app de ClawChat",
+          body: "Esta es una mini app de ClawChat; actualiza ClawChat a la última versión para abrirla."
+        }
+      };
+
+      function pickLang() {
+        var raw = (navigator.language || "en").toLowerCase().replace(/_/g, "-");
+        if (raw === "zh-tw" || raw === "zh-hk" || raw === "zh-mo" || raw.indexOf("zh-hant") === 0) {
+          return "zh_Hant";
+        }
+        if (raw === "zh" || raw.indexOf("zh-") === 0) return "zh";
+        if (raw === "ja" || raw.indexOf("ja-") === 0) return "ja";
+        if (raw === "ko" || raw.indexOf("ko-") === 0) return "ko";
+        if (raw === "es" || raw.indexOf("es-") === 0) return "es";
+        return "en";
+      }
+
+      var lang = pickLang();
+      var copy = MESSAGES[lang] || MESSAGES.en;
+      document.documentElement.lang = lang.replace("_", "-");
+      document.title = copy.title;
+      document.getElementById("title").textContent = copy.title;
+      document.getElementById("message").textContent = copy.body;
+
+      fetch("/clawchat-miniapp.json", { cache: "no-store" })
+        .then(function (res) {
+          if (!res.ok) throw new Error("status " + res.status);
+          return res.json();
+        })
+        .then(function (manifest) {
+          if (!manifest || typeof manifest.name !== "string" || typeof manifest.version !== "string") {
+            return;
+          }
+          var localized = manifest.name;
+          if (manifest.name_i18n && typeof manifest.name_i18n[lang] === "string" && manifest.name_i18n[lang].trim()) {
+            localized = manifest.name_i18n[lang];
+          }
+          var el = document.getElementById("app-meta");
+          el.textContent = localized + " · v" + manifest.version;
+          el.hidden = false;
+        })
+        .catch(function () {
+          // Leave metadata hidden when the manifest is unavailable.
+        });
+    })();
+  </script>
+</body>
+</html>

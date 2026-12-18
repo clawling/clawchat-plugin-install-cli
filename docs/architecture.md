@@ -527,7 +527,7 @@ livewares/
     tool-countdown.html                (agent copies one to <root>/tool/index.html to
     tool-habits.html                    personalize it; the copy is NOT in the manifest)
     state.json                         agent-owned after install (stage / tool / title)
-  miniapp-template/                    mini app helper + example (own README.md)
+  miniapp-template/                    mini app package builder + example server (own README.md)
 ```
 
 - **Flat by contract.** Both adapters install the sample as a flat directory
@@ -542,8 +542,11 @@ livewares/
   the `hermes` target at the same `openclaw/liveware-sample` directory (see its
   `LAYOUT` constant). Each adapter fetches under its own target key; there is no
   second copy to drift.
-- **Mini app template** (`miniapp-template/`, may nest): the plugins ignore it
-  (they read only `liveware-sample`); `clawchat-liveware-dev` has agents fetch it.
+- **Mini app template** (`miniapp-template/`, may nest): ships the package-mode
+  manifest v2 builder (`example/tools/build_miniapp.py`), example server
+  (`example/server.py`), fallback page, and Pocket Notes example package. The
+  plugins ignore it (they read only `liveware-sample`); `clawchat-liveware-dev`
+  has agents fetch it.
 - **`livewares/manifest.json`** is keyed `livewares.<target>.<sampleId>` and, unlike
   the skills manifest, records a **list of files** per sample — each with its
   repo-relative `path`, `sha256`, and `bytes` — plus the `version` read from the

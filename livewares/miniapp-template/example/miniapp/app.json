@@ -1,0 +1,82 @@
+{
+  "pages": [
+    "notes",
+    "tags",
+    "about",
+    "note",
+    "welcome"
+  ],
+  "entry": "notes",
+  "routes": [
+    {
+      "match": "#/note/:id",
+      "page": "note"
+    }
+  ],
+  "window": {
+    "navigationBarTitleText": "Pocket Notes",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F6F7F9",
+    "navigationStyle": "default",
+    "dark": {
+      "navigationBarBackgroundColor": "#16181D",
+      "navigationBarTextStyle": "white",
+      "backgroundColor": "#0E1014"
+    }
+  },
+  "tabBar": {
+    "color": "#6B7280",
+    "selectedColor": "#2563EB",
+    "backgroundColor": "#FFFFFF",
+    "dark": {
+      "color": "#9CA3AF",
+      "selectedColor": "#60A5FA",
+      "backgroundColor": "#16181D"
+    },
+    "list": [
+      {
+        "page": "notes",
+        "text": "Notes",
+        "text_i18n": {
+          "zh": "笔记",
+          "zh_Hant": "筆記",
+          "en": "Notes",
+          "ja": "メモ",
+          "ko": "노트",
+          "es": "Notas"
+        },
+        "icon": "assets/tab-notes.png",
+        "selectedIcon": "assets/tab-notes-on.png"
+      },
+      {
+        "page": "tags",
+        "text": "Tags",
+        "text_i18n": {
+          "zh": "标签",
+          "zh_Hant": "標籤",
+          "en": "Tags",
+          "ja": "タグ",
+          "ko": "태그",
+          "es": "Etiquetas"
+        },
+        "icon": "assets/tab-tags.png",
+        "selectedIcon": "assets/tab-tags-on.png"
+      },
+      {
+        "page": "about",
+        "text": "About",
+        "text_i18n": {
+          "zh": "关于",
+          "zh_Hant": "關於",
+          "en": "About",
+          "ja": "情報",
+          "ko": "정보",
+          "es": "Acerca"
+        },
+        "icon": "assets/tab-about.png",
+        "selectedIcon": "assets/tab-about-on.png"
+      }
+    ]
+  }
+}

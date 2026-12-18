@@ -53,56 +53,181 @@
         ]
       },
       "miniapp-template": {
-        "version": "1.0.0",
+        "version": "2.0.0",
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "d13745413ee5494926787b7e361ecf6d9a7ca7759957b06279e4156c185e36fb",
-            "bytes": 5530
-          },
-          {
-            "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "fa80c1d02f930c8b7e89d99133acef161e5515f0608f74a821907075c9b30c0d",
-            "bytes": 10233
+            "sha256": "f74c6c39e5888d32365102e4ef3e824d2e0e256fcf679176434760a9b00b4d38",
+            "bytes": 10732
           },
           {
             "path": "miniapp-template/example/.gitignore",
-            "sha256": "3327006e8ca34a314f7494d29b55d3ee9ac300a720ff2427aeea89762dbb92ed",
-            "bytes": 68
+            "sha256": "45b47bc89e595acc1fcdbd733c2dfc2962cf7dc41401f53455678920569054c3",
+            "bytes": 25
+          },
+          {
+            "path": "miniapp-template/example/miniapp.meta.json",
+            "sha256": "dd722e6e666c9c8b44a2d6272316a9e0a9ed48b5ecccd7b0ee937a230c68e1c7",
+            "bytes": 530
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.css",
+            "sha256": "b5505fe7f62839b9e74814133d465059367b392e8545919c7a7ea31255b250bd",
+            "bytes": 1821
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.js",
+            "sha256": "22146bd4f00ac90253d0d472210665cab78722eee0f4d6908106072d9c9ac16e",
+            "bytes": 199
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.json",
+            "sha256": "95b3f47d9722885454465b71e9b33a5baa463ffd3f1e39210d59b5f78b6d98f3",
+            "bytes": 1841
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/icon.png",
+            "sha256": "21336582befd5822e6a4db4006c1de5c4131ccf6ae5c7706f66c285a64a45501",
+            "bytes": 3706
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-about-on.png",
+            "sha256": "7184673cbdc6f4ddd3730a3413ef25bba89cdb3c9668295b83801ba4689b867c",
+            "bytes": 345
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-about.png",
+            "sha256": "fc22e12855022d7cb1c8cbdcfab843b1236a70349534f0a03573f2f83a3ee11d",
+            "bytes": 345
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-notes-on.png",
+            "sha256": "7ee949a2223f9e5a07708aa731b61c351cdd21c198be0f7f5f5dea7039973985",
+            "bytes": 258
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-notes.png",
+            "sha256": "307604a49c07dbf13979ba41bcce1962e9855395a797d670f40990e60a0ff957",
+            "bytes": 258
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-tags-on.png",
+            "sha256": "bda60af0ceb9641cf8d038b069a633c6c505d7d3212fef16d635cafb67ecdd74",
+            "bytes": 324
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-tags.png",
+            "sha256": "15d880ad114126cb1655f5843fd42b21aad0a5680f9484a3c7275589e55cab7f",
+            "bytes": 324
+          },
+          {
+            "path": "miniapp-template/example/miniapp/lib/api.js",
+            "sha256": "09b021ff20bf7d62391e330afe04ad69711fe82849e64feb84fba080a5169bba",
+            "bytes": 1564
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.css",
+            "sha256": "112862bfa033d5b84ef72c631f61e99ad6c32b848557ca5b7c9551578065a756",
+            "bytes": 520
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.js",
+            "sha256": "70f92eb71e89db710a9962e507618e43bfbb35a501054ab217e354ae2bb46e26",
+            "bytes": 760
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.tpl",
+            "sha256": "b7b0d2da98041e9881155d74ddc5c2c18dcda7517e28fd4889aa5857af561f6e",
+            "bytes": 990
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.css",
+            "sha256": "2dfc66b99fe7a7f90e7efa785d1b14e075e82c7dbf96cf77e7dfba621d18a4e7",
+            "bytes": 335
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.js",
+            "sha256": "56812279b0ecef87cfff7d2a4a1d002ea26b12698a60faddd0a24c81a06e5d5e",
+            "bytes": 3613
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.json",
+            "sha256": "570667e5a4f6511fedcfa33211f8f1b836604bcacc4564722a4edfc45c9bd3f1",
+            "bytes": 39
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.tpl",
+            "sha256": "7e6ff0e9f98d7787e4da2cafbdcbd47fddaa9afde93427cd217b9da4a7c54944",
+            "bytes": 1769
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.css",
+            "sha256": "cb9d7c5d01920ad898f17382b913c36dfdd9e39c5da475690d01edcc6e9a422c",
+            "bytes": 462
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.js",
+            "sha256": "0f216dfb879294a0989c930b0883ec08328cdaa280b65a133f00a2d527fdf841",
+            "bytes": 4110
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.tpl",
+            "sha256": "0a58d187ad9eb2e9daeb5edc6ee7d38bd59d186bf82032d6aa08a9c8e7b3bc74",
+            "bytes": 1884
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.css",
+            "sha256": "dfb3919b3bb5a66ecc858cc76e1c0138a11dadbe92b69459dcb329cf82697db8",
+            "bytes": 319
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.js",
+            "sha256": "57f240c98c5d8964fb15476d245470b3bb1fb82632e2c633f36140f7a0292e60",
+            "bytes": 1057
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.tpl",
+            "sha256": "cc15d23290cdbd80c07c4f06adc8a8da0e5392673690001caf75d3239f724187",
+            "bytes": 986
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.css",
+            "sha256": "cadded1e12ccaa7ede8ed00a787a3645105484d69bf60c7aeddbc38cdfc02804",
+            "bytes": 1010
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.js",
+            "sha256": "5153afbee63db43d45bb6d8c4205fdcd89b18fd7a9b5d7e20b870ad0cab9e20b",
+            "bytes": 95
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.json",
+            "sha256": "ee29d7e47ea708cc023368fa9d84276ce47ea7ae8ec888d33f674227cd03a571",
+            "bytes": 34
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.tpl",
+            "sha256": "bdbe31c85420da9eb25f31812d5c477e99da98d452499a1abe7c0ef8a2805464",
+            "bytes": 700
           },
           {
             "path": "miniapp-template/example/server.py",
-            "sha256": "7258a90cfe5f941ecea10e61ae2c15ae6b31c02aa5c8e9623075d86905dc50cd",
-            "bytes": 4881
+            "sha256": "22bc231121799223b6a4ea5600422d1fe47c6905070c2aead9c1894d083fe244",
+            "bytes": 23937
           },
           {
-            "path": "miniapp-template/example/tools/fingerprint_assets.py",
-            "sha256": "e4bee8a753d3f6e3f27b5d1326f82089102005a380440de6d7fb7870e6b37d4c",
-            "bytes": 2535
+            "path": "miniapp-template/example/tools/build_miniapp.py",
+            "sha256": "8e1d11bbd75f86e8bd8e34108a0b73918dfc75c2a0bd80fe06695effa8e0f148",
+            "bytes": 40104
           },
           {
-            "path": "miniapp-template/example/web/assets-src/app.css",
-            "sha256": "b51794d7034135771125d46da90cc4931f672ae367eabf06990e10e7c6a20e12",
-            "bytes": 2216
-          },
-          {
-            "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "32844080b2dfcfa8b5e2be0e45be4c6afcee3348cd3903c1c361f79fa59c1970",
-            "bytes": 5836
-          },
-          {
-            "path": "miniapp-template/example/web/clawchat-miniapp.json",
-            "sha256": "2d51d612df375ff470c60f8983f9785f3054e0c63dbf943a0284cfd4dac3ce52",
-            "bytes": 1085
-          },
-          {
-            "path": "miniapp-template/example/web/index.template.html",
-            "sha256": "686f26a6dc12887e209c34e5f2c8c6f2c4664148edd2118e8ca295b7d0b3330e",
-            "bytes": 765
+            "path": "miniapp-template/example/web/fallback.html",
+            "sha256": "01378e7f938e87f211f2e5f0c4d6913da893b8e63d28d8b0811da8e3eee704eb",
+            "bytes": 4904
           },
           {
             "path": "miniapp-template/liveware.json",
-            "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+            "sha256": "6ffa01856a571ef6bf49aee1fcde4923183570f3af7c3ab292880643d25286cf",
             "bytes": 25
           }
         ]
@@ -160,56 +285,181 @@
         ]
       },
       "miniapp-template": {
-        "version": "1.0.0",
+        "version": "2.0.0",
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "d13745413ee5494926787b7e361ecf6d9a7ca7759957b06279e4156c185e36fb",
-            "bytes": 5530
-          },
-          {
-            "path": "miniapp-template/clawchat-miniapp.js",
-            "sha256": "fa80c1d02f930c8b7e89d99133acef161e5515f0608f74a821907075c9b30c0d",
-            "bytes": 10233
+            "sha256": "f74c6c39e5888d32365102e4ef3e824d2e0e256fcf679176434760a9b00b4d38",
+            "bytes": 10732
           },
           {
             "path": "miniapp-template/example/.gitignore",
-            "sha256": "3327006e8ca34a314f7494d29b55d3ee9ac300a720ff2427aeea89762dbb92ed",
-            "bytes": 68
+            "sha256": "45b47bc89e595acc1fcdbd733c2dfc2962cf7dc41401f53455678920569054c3",
+            "bytes": 25
+          },
+          {
+            "path": "miniapp-template/example/miniapp.meta.json",
+            "sha256": "dd722e6e666c9c8b44a2d6272316a9e0a9ed48b5ecccd7b0ee937a230c68e1c7",
+            "bytes": 530
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.css",
+            "sha256": "b5505fe7f62839b9e74814133d465059367b392e8545919c7a7ea31255b250bd",
+            "bytes": 1821
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.js",
+            "sha256": "22146bd4f00ac90253d0d472210665cab78722eee0f4d6908106072d9c9ac16e",
+            "bytes": 199
+          },
+          {
+            "path": "miniapp-template/example/miniapp/app.json",
+            "sha256": "95b3f47d9722885454465b71e9b33a5baa463ffd3f1e39210d59b5f78b6d98f3",
+            "bytes": 1841
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/icon.png",
+            "sha256": "21336582befd5822e6a4db4006c1de5c4131ccf6ae5c7706f66c285a64a45501",
+            "bytes": 3706
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-about-on.png",
+            "sha256": "7184673cbdc6f4ddd3730a3413ef25bba89cdb3c9668295b83801ba4689b867c",
+            "bytes": 345
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-about.png",
+            "sha256": "fc22e12855022d7cb1c8cbdcfab843b1236a70349534f0a03573f2f83a3ee11d",
+            "bytes": 345
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-notes-on.png",
+            "sha256": "7ee949a2223f9e5a07708aa731b61c351cdd21c198be0f7f5f5dea7039973985",
+            "bytes": 258
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-notes.png",
+            "sha256": "307604a49c07dbf13979ba41bcce1962e9855395a797d670f40990e60a0ff957",
+            "bytes": 258
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-tags-on.png",
+            "sha256": "bda60af0ceb9641cf8d038b069a633c6c505d7d3212fef16d635cafb67ecdd74",
+            "bytes": 324
+          },
+          {
+            "path": "miniapp-template/example/miniapp/assets/tab-tags.png",
+            "sha256": "15d880ad114126cb1655f5843fd42b21aad0a5680f9484a3c7275589e55cab7f",
+            "bytes": 324
+          },
+          {
+            "path": "miniapp-template/example/miniapp/lib/api.js",
+            "sha256": "09b021ff20bf7d62391e330afe04ad69711fe82849e64feb84fba080a5169bba",
+            "bytes": 1564
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.css",
+            "sha256": "112862bfa033d5b84ef72c631f61e99ad6c32b848557ca5b7c9551578065a756",
+            "bytes": 520
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.js",
+            "sha256": "70f92eb71e89db710a9962e507618e43bfbb35a501054ab217e354ae2bb46e26",
+            "bytes": 760
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/about.tpl",
+            "sha256": "b7b0d2da98041e9881155d74ddc5c2c18dcda7517e28fd4889aa5857af561f6e",
+            "bytes": 990
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.css",
+            "sha256": "2dfc66b99fe7a7f90e7efa785d1b14e075e82c7dbf96cf77e7dfba621d18a4e7",
+            "bytes": 335
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.js",
+            "sha256": "56812279b0ecef87cfff7d2a4a1d002ea26b12698a60faddd0a24c81a06e5d5e",
+            "bytes": 3613
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.json",
+            "sha256": "570667e5a4f6511fedcfa33211f8f1b836604bcacc4564722a4edfc45c9bd3f1",
+            "bytes": 39
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/note.tpl",
+            "sha256": "7e6ff0e9f98d7787e4da2cafbdcbd47fddaa9afde93427cd217b9da4a7c54944",
+            "bytes": 1769
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.css",
+            "sha256": "cb9d7c5d01920ad898f17382b913c36dfdd9e39c5da475690d01edcc6e9a422c",
+            "bytes": 462
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.js",
+            "sha256": "0f216dfb879294a0989c930b0883ec08328cdaa280b65a133f00a2d527fdf841",
+            "bytes": 4110
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/notes.tpl",
+            "sha256": "0a58d187ad9eb2e9daeb5edc6ee7d38bd59d186bf82032d6aa08a9c8e7b3bc74",
+            "bytes": 1884
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.css",
+            "sha256": "dfb3919b3bb5a66ecc858cc76e1c0138a11dadbe92b69459dcb329cf82697db8",
+            "bytes": 319
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.js",
+            "sha256": "57f240c98c5d8964fb15476d245470b3bb1fb82632e2c633f36140f7a0292e60",
+            "bytes": 1057
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/tags.tpl",
+            "sha256": "cc15d23290cdbd80c07c4f06adc8a8da0e5392673690001caf75d3239f724187",
+            "bytes": 986
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.css",
+            "sha256": "cadded1e12ccaa7ede8ed00a787a3645105484d69bf60c7aeddbc38cdfc02804",
+            "bytes": 1010
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.js",
+            "sha256": "5153afbee63db43d45bb6d8c4205fdcd89b18fd7a9b5d7e20b870ad0cab9e20b",
+            "bytes": 95
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.json",
+            "sha256": "ee29d7e47ea708cc023368fa9d84276ce47ea7ae8ec888d33f674227cd03a571",
+            "bytes": 34
+          },
+          {
+            "path": "miniapp-template/example/miniapp/pages/welcome.tpl",
+            "sha256": "bdbe31c85420da9eb25f31812d5c477e99da98d452499a1abe7c0ef8a2805464",
+            "bytes": 700
           },
           {
             "path": "miniapp-template/example/server.py",
-            "sha256": "7258a90cfe5f941ecea10e61ae2c15ae6b31c02aa5c8e9623075d86905dc50cd",
-            "bytes": 4881
+            "sha256": "22bc231121799223b6a4ea5600422d1fe47c6905070c2aead9c1894d083fe244",
+            "bytes": 23937
           },
           {
-            "path": "miniapp-template/example/tools/fingerprint_assets.py",
-            "sha256": "e4bee8a753d3f6e3f27b5d1326f82089102005a380440de6d7fb7870e6b37d4c",
-            "bytes": 2535
+            "path": "miniapp-template/example/tools/build_miniapp.py",
+            "sha256": "8e1d11bbd75f86e8bd8e34108a0b73918dfc75c2a0bd80fe06695effa8e0f148",
+            "bytes": 40104
           },
           {
-            "path": "miniapp-template/example/web/assets-src/app.css",
-            "sha256": "b51794d7034135771125d46da90cc4931f672ae367eabf06990e10e7c6a20e12",
-            "bytes": 2216
-          },
-          {
-            "path": "miniapp-template/example/web/assets-src/app.js",
-            "sha256": "32844080b2dfcfa8b5e2be0e45be4c6afcee3348cd3903c1c361f79fa59c1970",
-            "bytes": 5836
-          },
-          {
-            "path": "miniapp-template/example/web/clawchat-miniapp.json",
-            "sha256": "2d51d612df375ff470c60f8983f9785f3054e0c63dbf943a0284cfd4dac3ce52",
-            "bytes": 1085
-          },
-          {
-            "path": "miniapp-template/example/web/index.template.html",
-            "sha256": "686f26a6dc12887e209c34e5f2c8c6f2c4664148edd2118e8ca295b7d0b3330e",
-            "bytes": 765
+            "path": "miniapp-template/example/web/fallback.html",
+            "sha256": "01378e7f938e87f211f2e5f0c4d6913da893b8e63d28d8b0811da8e3eee704eb",
+            "bytes": 4904
           },
           {
             "path": "miniapp-template/liveware.json",
-            "sha256": "604335dd696d3f9c802c55bfa2a195857a839d8169f5060a2541f166b2245fcb",
+            "sha256": "6ffa01856a571ef6bf49aee1fcde4923183570f3af7c3ab292880643d25286cf",
             "bytes": 25
           }
         ]
