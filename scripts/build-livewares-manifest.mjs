@@ -34,11 +34,11 @@ const LAYOUT = {
   },
 };
 
-// Local build output (the mini app example writes web/public/ when run in place)
-// and Python bytecode never ship.
+// Local build and runtime output (the mini app example writes example/dist/ and
+// example/data/) and Python bytecode never ship.
 function isGenerated(p) {
   const rel = path.relative(LIVEWARES_DIR, p).split(path.sep).join("/");
-  return path.basename(p) === "__pycache__" || /(^|\/)web\/public$/.test(rel);
+  return path.basename(p) === "__pycache__" || /(^|\/)example\/(dist|data)$/.test(rel);
 }
 
 function listFilesRecursive(root) {
