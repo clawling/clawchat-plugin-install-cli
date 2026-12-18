@@ -673,8 +673,11 @@ def collect_package_files(
                 errors.append((rel, "only regular files and directories are allowed"))
                 continue
 
-            ext = os.path.splitext(name)[1].lower()
+            # The client matches asset extensions case-insensitively but text
+            # extensions (.js/.json/.tpl/.css/.txt) case-sensitively.
+            raw_ext = os.path.splitext(name)[1]
             is_asset = rel.startswith("assets/")
+            ext = raw_ext.lower() if is_asset else raw_ext
             if is_asset:
                 if ext not in ASSET_EXTENSIONS:
                     warnings.append((rel, "unsupported asset extension, excluded"))

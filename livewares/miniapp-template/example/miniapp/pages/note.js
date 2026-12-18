@@ -125,7 +125,7 @@ Page({
       path: "/note/" + encodeURIComponent(note.id),
       title: note.title,
     }).catch(() => {
-      cc.showToast({ title: "Share cancelled" });
+      cc.showToast({ title: "Unable to share" });
     });
   },
 

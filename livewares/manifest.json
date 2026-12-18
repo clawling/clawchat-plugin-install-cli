@@ -57,8 +57,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "70f10990dbae033cc30a45a0c513e9e2ffc56c4740cf8bcd9db5c114995b9a12",
-            "bytes": 23458
+            "sha256": "4882660c67be525917567f6bf2e3eada79fdd3de3e773b47447cac372d36a353",
+            "bytes": 23554
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -147,7 +147,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp/pages/note.js",
-            "sha256": "779675786d50fa83b821d564a990755ecfcf7fc898181210d9e37d0ff41ba33c",
+            "sha256": "6ab98572aea989051cb92950e1f5f90a1fd2914f47016b3cd43190a8696ac7e9",
             "bytes": 3538
           },
           {
@@ -217,8 +217,8 @@
           },
           {
             "path": "miniapp-template/example/tools/build_miniapp.py",
-            "sha256": "7cb53f58490a4dbb8c168b3384d8ca4a60036a99204bd097117b1f3a044a89a7",
-            "bytes": 41933
+            "sha256": "c3f674aa71a4bc1cd7ffd8efa3cf7ffeb012902a1c187ba45c6cb0543bca53a4",
+            "bytes": 42136
           },
           {
             "path": "miniapp-template/example/web/fallback.html",
@@ -289,8 +289,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "70f10990dbae033cc30a45a0c513e9e2ffc56c4740cf8bcd9db5c114995b9a12",
-            "bytes": 23458
+            "sha256": "4882660c67be525917567f6bf2e3eada79fdd3de3e773b47447cac372d36a353",
+            "bytes": 23554
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -379,7 +379,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp/pages/note.js",
-            "sha256": "779675786d50fa83b821d564a990755ecfcf7fc898181210d9e37d0ff41ba33c",
+            "sha256": "6ab98572aea989051cb92950e1f5f90a1fd2914f47016b3cd43190a8696ac7e9",
             "bytes": 3538
           },
           {
@@ -449,8 +449,8 @@
           },
           {
             "path": "miniapp-template/example/tools/build_miniapp.py",
-            "sha256": "7cb53f58490a4dbb8c168b3384d8ca4a60036a99204bd097117b1f3a044a89a7",
-            "bytes": 41933
+            "sha256": "c3f674aa71a4bc1cd7ffd8efa3cf7ffeb012902a1c187ba45c6cb0543bca53a4",
+            "bytes": 42136
           },
           {
             "path": "miniapp-template/example/web/fallback.html",

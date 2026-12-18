@@ -242,7 +242,8 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
             if unpacked_total > MAX_UNPACKED_BYTES:
                 raise ContractError(f"unpacked size exceeds {MAX_UNPACKED_BYTES}")
 
-            ext = os.path.splitext(name)[1].lower()
+            raw_ext = os.path.splitext(name)[1]
+            ext = raw_ext.lower() if name.startswith("assets/") else raw_ext
             if name.startswith("assets/"):
                 if ext not in ASSET_EXTENSIONS:
                     raise ContractError(f"unexpected asset extension: {name}")

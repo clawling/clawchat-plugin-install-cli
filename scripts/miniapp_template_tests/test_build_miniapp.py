@@ -468,6 +468,15 @@ class BuildMiniAppTests(unittest.TestCase):
         with self.assertRaisesRegex(client_contract.ContractError, "ASCII"):
             client_contract.validate_package_zip(buf.getvalue())
 
+    def test_excludes_uppercase_text_extension_like_the_client(self) -> None:
+        ex = self._fresh_example()
+        with open(os.path.join(ex, "miniapp", "lib", "extra.JS"), "w", encoding="utf-8") as fh:
+            fh.write("module.exports = 1;\n")
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("lib/extra.JS", err)
+        self.assertIn("excluded", err)
+
     def test_rejects_case_insensitive_duplicate_paths(self) -> None:
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w") as zf:

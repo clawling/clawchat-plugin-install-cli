@@ -143,8 +143,9 @@ enforces `connect-src 'none'; frame-src 'none'`. All network traffic must go thr
 
 ## `cc.*` API summary
 
-`cc` is frozen. Every async method returns a Promise and also accepts optional `success`, `fail`,
-and `complete` callbacks in its options object.
+`cc` is frozen. Every async method returns a Promise. Methods that take an options object also
+accept optional `success`, `fail`, and `complete` callbacks in it; `cc.storage.*` and `cc.audio.*`
+take positional arguments and are Promise-only.
 
 | API | Signature and return | Error codes | Limits and behaviour |
 | --- | --- | --- | --- |
