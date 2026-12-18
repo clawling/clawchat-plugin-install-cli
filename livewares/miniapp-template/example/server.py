@@ -162,7 +162,11 @@ class NotesStore:
             return
         with open(self.path, "rb") as fh:
             parsed = json.loads(fh.read().decode("utf-8"))
-        if not isinstance(parsed, dict) or not isinstance(parsed.get("users"), dict):
+        users = parsed.get("users") if isinstance(parsed, dict) else None
+        if not isinstance(users, dict) or not all(
+            isinstance(notes, dict) and all(isinstance(n, dict) for n in notes.values())
+            for notes in users.values()
+        ):
             raise ValueError("corrupt notes store")
         self._users = parsed["users"]
         self._loaded = True

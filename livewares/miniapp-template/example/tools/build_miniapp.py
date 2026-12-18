@@ -713,6 +713,7 @@ def load_releases(dist_dir: str, errors: list[tuple[str, str]]) -> list[dict[str
             or not SHA256_RE.fullmatch(entry["sha256"])
             or not is_strict_int(entry.get("size"))
             or not isinstance(entry.get("manifest"), dict)
+            or not _manifest_record_ok(entry["manifest"], entry["version"], entry["sha256"], entry["size"])
             or not isinstance(entry.get("rolled_back"), bool)
         ):
             errors.append((f"{releases_path}[{idx}]", "malformed release record"))
@@ -720,20 +721,36 @@ def load_releases(dist_dir: str, errors: list[tuple[str, str]]) -> list[dict[str
     return data
 
 
+def _manifest_record_ok(manifest: dict[str, Any], version: str, sha256_hex: str, size: int) -> bool:
+    icon = manifest.get("icon")
+    return (
+        manifest.get("manifest_version") == 2
+        and manifest.get("version") == version
+        and manifest.get("sha256") == sha256_hex
+        and manifest.get("size") == size
+        and manifest.get("package") == f"/miniapp/pkg/{sha256_hex}"
+        and (icon is None or (isinstance(icon, str) and ICON_URL_RE.fullmatch(icon) is not None))
+    )
+
+
 def _live_releases(releases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return [r for r in releases if not r["rolled_back"]]
 
 
 def _check_version_progression(
-    version: str,
-    sha256_hex: str,
+    manifest: dict[str, Any],
     releases: list[dict[str, Any]],
     meta_path: str,
     errors: list[tuple[str, str]],
 ) -> bool:
-    """Return True if this build is an exact no-op matching the newest live release."""
+    """Return True if this build is identical to the newest live release.
+
+    Identical means the whole manifest matches (package bytes and every
+    metadata field), so a metadata-only change still needs a new version.
+    """
+    version = manifest["version"]
     live = _live_releases(releases)
-    if live and live[-1]["version"] == version and live[-1]["sha256"] == sha256_hex:
+    if live and live[-1]["manifest"] == manifest:
         return True
     for entry in releases:
         if compare_semver(version, entry["version"]) <= 0:
@@ -787,6 +804,14 @@ def _emit_diagnostics(
         print(f"error: {path}: {reason}", file=err_stream)
 
 
+def _file_equals(path: str, data: bytes) -> bool:
+    try:
+        with open(path, "rb") as fh:
+            return fh.read() == data
+    except OSError:
+        return False
+
+
 def run_build(
     src_dir: str,
     meta_path: str,
@@ -837,7 +862,7 @@ def run_build(
     if check_only:
         releases = load_releases(dist_dir, errors)
         if not errors:
-            _check_version_progression(meta["version"], sha256_hex, releases, meta_path, errors)
+            _check_version_progression(manifest, releases, meta_path, errors)
         _emit_diagnostics(warnings, errors, err)
         if errors:
             return 1
@@ -849,13 +874,14 @@ def run_build(
         if errors:
             _emit_diagnostics(warnings, errors, err)
             return 1
-        is_noop = _check_version_progression(meta["version"], sha256_hex, releases, meta_path, errors)
+        is_noop = _check_version_progression(manifest, releases, meta_path, errors)
         if errors:
             _emit_diagnostics(warnings, errors, err)
             return 1
         pkg_path = os.path.join(dist_dir, "pkg", sha256_hex)
         manifest_path = os.path.join(dist_dir, "clawchat-miniapp.json")
-        if is_noop and os.path.isfile(pkg_path) and os.path.isfile(manifest_path):
+        icon_ok = icon_info is None or os.path.isfile(os.path.join(dist_dir, "icon", icon_info[1]))
+        if is_noop and os.path.isfile(pkg_path) and icon_ok and _file_equals(manifest_path, manifest_bytes):
             _emit_diagnostics(warnings, errors, err)
             print(f"already current {meta['version']} sha256={sha256_hex} size={len(zip_bytes)}", file=out)
             return 0
@@ -925,6 +951,11 @@ def run_rollback(
         prev_pkg = os.path.join(dist_dir, "pkg", previous["sha256"])
         if not os.path.isfile(prev_pkg):
             errors.append((prev_pkg, "previous release package file is missing"))
+            _emit_diagnostics([], errors, err)
+            return 1
+        prev_icon = ICON_URL_RE.fullmatch(previous["manifest"].get("icon") or "")
+        if prev_icon and not os.path.isfile(os.path.join(dist_dir, "icon", prev_icon.group(1))):
+            errors.append((prev_pkg, "previous release icon file is missing"))
             _emit_diagnostics([], errors, err)
             return 1
 

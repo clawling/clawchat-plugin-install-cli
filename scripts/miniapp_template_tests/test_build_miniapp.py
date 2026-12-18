@@ -159,6 +159,52 @@ class BuildMiniAppTests(unittest.TestCase):
             releases = json.load(fh)
         self.assertEqual(len(releases), 1)
 
+    def test_metadata_change_without_version_bump_fails(self) -> None:
+        ex = self._fresh_example()
+        self.assertEqual(self._run_build(ex)[0], 0)
+        self._mutate_meta(ex, changelog="Edited without a new version")
+        rc, _, err = self._run_build(ex)
+        self.assertEqual(rc, 1)
+        self.assertIn("raise version", err)
+
+    def test_noop_rebuild_repairs_a_manifest_left_stale_by_a_crash(self) -> None:
+        ex = self._fresh_example()
+        self.assertEqual(self._run_build(ex)[0], 0)
+        manifest_path = os.path.join(ex, "dist", "clawchat-miniapp.json")
+        with open(manifest_path, "rb") as fh:
+            good = fh.read()
+        # Simulate a crash after releases.json was written but before the manifest.
+        with open(manifest_path, "wb") as fh:
+            fh.write(b'{"stale": true}\n')
+        rc, out, err = self._run_build(ex)
+        self.assertEqual(rc, 0, msg=err)
+        self.assertNotIn("already current", out)
+        with open(manifest_path, "rb") as fh:
+            self.assertEqual(fh.read(), good)
+        with open(os.path.join(ex, "dist", "releases.json"), encoding="utf-8") as fh:
+            self.assertEqual(len(json.load(fh)), 1)
+
+    def test_corrupt_release_history_fails_closed(self) -> None:
+        ex = self._fresh_example()
+        self.assertEqual(self._run_build(ex)[0], 0)
+        releases_path = os.path.join(ex, "dist", "releases.json")
+        with open(releases_path, encoding="utf-8") as fh:
+            releases = json.load(fh)
+        releases[0]["manifest"] = {}
+        with open(releases_path, "w", encoding="utf-8") as fh:
+            json.dump(releases, fh)
+        self._mutate_meta(ex, version="1.1.0")
+        self.assertEqual(self._run_build(ex)[0], 1)
+        self.assertEqual(self._run_rollback(ex)[0], 1)
+
+    def test_semver_precedence_follows_semver_2(self) -> None:
+        ordered = ["1.0.0-alpha", "1.0.0-alpha.1", "1.0.0-alpha.beta", "1.0.0-beta",
+                   "1.0.0-beta.2", "1.0.0-beta.11", "1.0.0-rc.1", "1.0.0", "1.0.1", "1.10.0"]
+        for lo, hi in zip(ordered, ordered[1:]):
+            self.assertEqual(builder.compare_semver(lo, hi), -1, msg=f"{lo} < {hi}")
+            self.assertEqual(builder.compare_semver(hi, lo), 1, msg=f"{hi} > {lo}")
+        self.assertEqual(builder.compare_semver("1.0.0+build.1", "1.0.0+build.2"), 0)
+
     def test_version_not_raised_fails(self) -> None:
         ex = self._fresh_example()
         self.assertEqual(self._run_build(ex)[0], 0)

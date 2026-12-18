@@ -163,6 +163,9 @@ handles automatically.
    `miniapp.meta.json`.
 2. Run `python3 tools/build_miniapp.py`. The builder writes `dist/pkg/<sha256>`, `dist/releases.json`,
    and `dist/clawchat-miniapp.json` atomically in that order and retains the newest 3 live releases.
+   Any change to the package or to `miniapp.meta.json` (name, changelog, icon, …) needs a new
+   version; rebuilding with nothing changed is a no-op ("already current") that also repairs a
+   `dist/` left half-written by an interrupted build.
 3. Never edit `dist/` by hand. `server.py` reads `dist/` on every request, so new releases go live
    immediately without restarting.
 4. Keep `/api/*` backward compatible with the previous package while clients upgrade.
