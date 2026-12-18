@@ -1,6 +1,6 @@
 ---
 name: clawchat-liveware
-version: 1.3.4
+version: 1.3.5
 description: Use when the user wants to expose this agent's local web service to the public internet via the liveware CLI and make it appear as an app in their ClawChat chat with this agent. Covers logging in to liveware with the ClawChat account, creating a liveware app, binding a tunnel to a local port, registering the public URL to ClawChat, restricting who may open each app, and fully unregistering and deleting an app.
 ---
 
@@ -115,7 +115,8 @@ published under the other agent's name.
 7. **Register to ClawChat** so it appears in the owner's chat — call the tool, do NOT
    curl the API directly:
    `clawchat_register_app(name="<app name>", appId="<app id>", url="<public URL>")`
-   For a mini app (one that serves `/.well-known/clawchat-miniapp.json`, see
+   For a package-mode mini app built from the mini app template (it serves
+   `/.well-known/clawchat-miniapp.json` with `manifest_version: 2`, see
    `clawchat-liveware-dev`), append `?cc=mp` to the public URL, for example
    `url="https://<app host>/?cc=mp"`; an app already registered without it is updated by
    registering the same `appId` again with the new URL.
@@ -237,8 +238,9 @@ liveware config files or call ClawChat APIs as a workaround.
 
 ## Safe file uploads
 
-A page may let the viewer upload files, but ClawChat provides no upload API or bridge. Build
-it as an ordinary web upload:
+This section applies to web-mode Liveware apps only; the package-mode mini app runtime has
+no file picker. A page may let the viewer upload files, but ClawChat provides no upload API
+or bridge. Build it as an ordinary web upload:
 
 - Use a plain `<input type=file>` (add `multiple`, `accept`, `webkitdirectory` as needed)
   and POST `multipart/form-data` to your own app's origin.

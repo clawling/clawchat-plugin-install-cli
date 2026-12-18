@@ -7,14 +7,14 @@
 .hero {
   background: linear-gradient(135deg, #2563eb, #1d4ed8);
   color: #ffffff;
-  padding-top: calc(var(--cc-actions-top, var(--cc-safe-top, 12px)));
+  padding-top: var(--cc-capsule-top, 12px);
   padding-left: 16px;
-  padding-right: calc(var(--cc-actions-width, 88px) + var(--cc-actions-right, 12px) + 16px);
+  padding-right: calc(var(--cc-capsule-width, 88px) + var(--cc-capsule-right, 12px) + 16px);
   padding-bottom: 24px;
 }
 
 .hero-bar {
-  min-height: var(--cc-actions-height, 32px);
+  min-height: var(--cc-capsule-height, 32px);
   display: flex;
   align-items: center;
   margin-bottom: 16px;
