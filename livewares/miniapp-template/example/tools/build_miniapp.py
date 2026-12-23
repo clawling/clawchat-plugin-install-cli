@@ -596,9 +596,11 @@ def validate_app_json(
                 errors.append((js_path, f"missing script for page '{name}'"))
             if tpl_path not in included_files:
                 errors.append((tpl_path, f"missing template for page '{name}'"))
-            page_json_path = f"pages/{name}.json"
-            if page_json_path in parsed_json:
-                _validate_window(parsed_json[page_json_path], page_json_path, errors, allow_dark=True)
+
+    # The client checks every pages/**/*.json in the package, including undeclared pages.
+    for path in sorted(parsed_json):
+        if path.startswith("pages/"):
+            _validate_window(parsed_json[path], path, errors, allow_dark=True)
 
     if "entry" in app:
         entry = app["entry"]

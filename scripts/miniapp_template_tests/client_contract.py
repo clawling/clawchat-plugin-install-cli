@@ -281,8 +281,10 @@ def validate_package_zip(zip_bytes: bytes, manifest: dict[str, Any] | None = Non
             raise ContractError(f"missing pages/{p}.js")
         if f"pages/{p}.tpl" not in files:
             raise ContractError(f"missing pages/{p}.tpl")
-        if f"pages/{p}.json" in files:
-            _check_window(json.loads(files[f"pages/{p}.json"].decode("utf-8")), f"pages/{p}.json")
+
+    for path, data in files.items():
+        if path.startswith("pages/") and path.endswith(".json"):
+            _check_window(json.loads(data.decode("utf-8")), path)
 
     if "entry" in app:
         if not isinstance(app["entry"], str) or app["entry"] not in pages_set:

@@ -470,6 +470,14 @@ class BuildMiniAppTests(unittest.TestCase):
         self.assertEqual(rc, 1)
         self.assertIn("invalid JSON", err)
 
+    def test_rejects_bad_window_in_undeclared_page_json(self) -> None:
+        ex = self._fresh_example()
+        with open(os.path.join(ex, "miniapp", "pages", "draft.json"), "w", encoding="utf-8") as fh:
+            json.dump({"navigationStyle": "none"}, fh)
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("pages/draft.json", err)
+
     def test_rejects_non_printable_ascii_filename(self) -> None:
         ex = self._fresh_example()
         bad_rel = "lib/café.txt"
