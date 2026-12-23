@@ -1,7 +1,7 @@
 ---
 name: clawchat-liveware-dev
-version: 1.1.0
-description: Use when building or modifying a web app intended to run behind ClawChat Liveware. Covers distinctive frontend design with native HTML, CSS, and JavaScript, a lightweight Python backend, content-hashed static assets, and correct HTTP cache headers. Also covers turning the app into a ClawChat mini app (native navigation bar, tab bar, and update prompt). Use clawchat-liveware separately for app creation, binding, access policy, inspection, and removal.
+version: 1.2.0
+description: Use when building or modifying an app intended to run behind ClawChat Liveware. Covers distinctive web-mode apps with native HTML, CSS, JavaScript, a lightweight Python backend, content-hashed static assets, and HTTP cache headers, plus package-mode ClawChat mini apps built as a deterministic zip package with manifest v2 for ClawChat's built-in runtime. Use clawchat-liveware separately for app creation, binding, access policy, inspection, and removal.
 ---
 
 # ClawChat Liveware Development
@@ -67,6 +67,10 @@ toolchain it must install or compile.
    Keep authored and generated files separate. Prefer one CSS file and one JavaScript file per
    page so hashing stays transparent. If multiple native modules are necessary, fingerprint
    leaf modules first, rewrite their import specifiers, and then fingerprint importers.
+
+   This `web/assets-src/` + `web/public/` layout applies to **web-mode** Liveware apps. For a
+   **package-mode mini app**, use the mini app template's `miniapp/` + `tools/build_miniapp.py`
+   + `dist/` layout described below instead.
 
 4. **Implement the Python service.** Use explicit routes for HTML, assets, health, and APIs.
    Resolve filesystem paths against the static root and reject traversal. Set correct content
@@ -138,36 +142,92 @@ and verification results before handing publishing to `clawchat-liveware`.
 
 ## Make it a mini app (optional)
 
-A mini app is the same Liveware URL app plus a manifest and hash routes. Newer ClawChat
-clients draw a native navigation bar, tab bar, and update prompt around it; older clients and
-browsers open it as a normal page. Choose it when the user asks, or when a new app has several
-pages and a tab bar. Full manifest schema, page conventions, and troubleshooting are in
-https://agent-connection.clawling.com/use/liveware-miniapp.md.
+Choose package mode when the user asks for a mini app, or when a new app naturally has multiple
+pages and a native tab bar. Package mode ships a deterministic zip code bundle plus a manifest v2
+JSON that the ClawChat client downloads, verifies by `sha256`, caches locally, and runs in its
+built-in runtime. Packages run in ClawChat 1.0.49 or later on Android and iOS and 1.0.50 or later on
+macOS 14+, and only for accounts that already have mini apps (gradual rollout). Windows, macOS 13
+and earlier, older versions, and other accounts open the root URL and see `fallback.html`, so keep
+that page working in every app.
 
-1. **Get the template.** Download the files listed under
-   `livewares.openclaw.miniapp-template` in `livewares/manifest.json` (`hermes` lists the
-   same files) from the same `skills-vX.Y.Z` tag as these skills, at
+1. **Get the template.** Download every file listed under `livewares.openclaw.miniapp-template`
+   in `livewares/manifest.json` (`hermes` lists the same files) from the same `skills-vX.Y.Z`
+   tag as these skills, at
    `https://raw.githubusercontent.com/clawling/clawchat-plugin-install-cli/<tag>/livewares/<path>`.
-   Check every file's `sha256` against the manifest and stop on a mismatch. Copy
-   `clawchat-miniapp.js` into `web/assets-src/` so it is fingerprinted like your own assets;
-   `README.md` and `example/` show the helper API and a working three-tab app.
-2. **Write the manifest.** Serve `/.well-known/clawchat-miniapp.json` (and the same bytes at
-   `/clawchat-miniapp.json`) with `Content-Type: application/json` and `no-store`. Start
-   `version` at `1.0.0`; set `entry`, `pages`, `window`, and `tabBar` (2–5 tabs, each a page)
-   as the guide describes. Colors are `#RRGGBB`; icon paths are same-host relative paths.
-3. **Route with the helper.** Call `cc.init({ onRoute })` once. Navigate inside the app only
-   with `cc.navigateTo` / `cc.redirectTo` / `cc.switchTab` / `cc.reLaunch` /
-   `cc.navigateBack` (hash routes such as `#/item/42?tab=notes`; no path routing), and set
-   titles with `cc.setTitle`. Call `cc.navigateTo` only synchronously inside a tap handler;
-   after a timer or network reply use `cc.redirectTo` (Android back skips entries pushed
-   without a user gesture). When `cc.isInClawChatShell()` is true, hide your own top
-   navigation bar and bottom tab bar; otherwise draw them, with a back button.
-4. **Cache rules.** Serve HTML and the manifest with `no-store`; everything else follows
-   steps 6–7 (fingerprinted, immutable assets; non-cacheable APIs).
-5. **Publish** with `clawchat-liveware` as usual, but register the URL with `?cc=mp`
-   appended, for example `https://<app host>/?cc=mp`.
-6. **Every release** raises the manifest `version` (semver), updates `changelog` with one
-   short line of what changed, then deploys. Tell the user in chat what changed.
+   Verify each file's `sha256` against the manifest and stop on any mismatch. Copy
+   `miniapp-template/example/` as your starting project, and use `miniapp-template/README.md` as
+   the full syntax, limits, and API quick reference (full guide:
+   https://agent-connection.clawling.com/use/liveware-miniapp.md).
+
+2. **Author the package (`miniapp/`).**
+   - Declare `pages`, optional `entry`, `routes` (`#/path/:param` -> `page`), `window`, and
+     `tabBar` (2–5 tabs with `assets/...` icons) in `miniapp/app.json`; put per-page window
+     overrides in `miniapp/pages/<name>.json`. The ClawChat client draws the native navigation
+     bar and tab bar for you.
+   - Write each page with WXML-like `.tpl` templates (`{{expr}}`, `if`/`elif`/`else`, `for`,
+     `bindtap`, `data-*`) and `App()` / `Page()` logic in `.js` (`this.setData`, `require`,
+     `getApp`, `getCurrentPages`).
+   - Page scripts run inside a sandboxed Worker with **no DOM** and **no `fetch`, `XHR`, or
+     `WebSocket`**. Send all API calls through `cc.request` and navigate only with
+     `cc.navigateTo`, `cc.redirectTo`, `cc.navigateBack`, `cc.reLaunch`, and `cc.switchTab`.
+   - Common `cc.*` APIs: `cc.request`, `cc.navigateTo` / `switchTab` / `navigateBack`,
+     `cc.setNavigationBarTitle`, `cc.storage.get/set/remove`, `cc.showToast`, `cc.showModal`,
+     `cc.showActionSheet`, `cc.share`, `cc.openChat`, `cc.close`, `cc.setClipboardData`,
+     `cc.getSystemInfo`, and `cc.getViewer`.
+   - Avoid the six most common mistakes:
+     - `cc.request` sends payloads in `body` (not `data`), accepts optional `query`, does not
+       accept custom `header`, and resolves `{ status, data }`.
+     - `cc.share({ path, title })` requires `path` starting with `/` (**no `#`**) that is `/`
+       or matches `app.json` `routes`; `title` does not appear in the sent chat message.
+     - `cc.openChat({ draft })` only prefills a chat with the registering `owner_agent_id`
+       after user confirmation — it never auto-sends.
+     - `cc.storage` is isolated per account x host (1 MiB total) and fails closed when signed
+       out.
+     - Every path inside `miniapp/` must use printable ASCII only (`0x20–0x7E`) and be
+       case-insensitively unique.
+     - Keys in `name_i18n`, `changelog_i18n`, and `text_i18n` use hyphens (`zh-Hant`, not
+       `zh_Hant`); the client never matches an underscore.
+
+3. **Build and serve locally.** Validate first, then build `dist/`, and run the bundled Python
+   HTTP server (do **not** use static hosting for mini apps; serve `dist/`, `fallback.html`,
+   and `/api/*` through `server.py`):
+
+   ```bash
+   python3 tools/build_miniapp.py --check
+   python3 tools/build_miniapp.py
+   python3 server.py --host 127.0.0.1 --port 8787
+   ```
+
+4. **Publish with `clawchat-liveware`.** Bind the tunnel to `http://127.0.0.1:8787` and
+   register the public URL with `?cc=mp` appended, for example `https://<app host>/?cc=mp`.
+
+   In `miniapp.meta.json`, keep `runtime` at `1` (the current runtime; a higher value makes
+   current clients fall back to the web page), and either omit `owner_agent_id` or set it to
+   this agent's own id — any other value makes `cc.openChat` fail with `forbidden`.
+
+5. **Release and roll back.** For each update, raise `version` in `miniapp.meta.json` (strictly
+   greater in Semver 2.0 than every prior release, including rolled-back ones), update
+   `changelog`, and re-run `python3 tools/build_miniapp.py`. The builder writes a new
+   content-hashed package and updates `dist/clawchat-miniapp.json` atomically; `server.py`
+   serves it without restarting. Tell the user in chat what changed. To revert to the previous
+   live release, run `python3 tools/build_miniapp.py --rollback`.
+
+6. **Keep the mini app cache-header contract.**
+
+   | Path | Required `Cache-Control` (and extra headers) |
+   | --- | --- |
+   | `/.well-known/clawchat-miniapp.json`, `/clawchat-miniapp.json` | `no-store, private` (ignore `?cb=...` query) |
+   | `/miniapp/pkg/<sha256>`, `/miniapp/icon-<12hex>` | `private, max-age=31536000, immutable` |
+   | `/`, `/index.html` (fallback page) | `no-store` |
+   | `/api/*` | `no-store, private`, `Pragma: no-cache`, `Expires: 0` |
+
+7. **Security, compatibility, and offline behaviour.** Never put secrets or user data inside
+   the package zip or the manifest: an edge cache may keep those immutable bytes and serve
+   them without checking who asks. Per-user data belongs behind `/api/*` only. Keep `/api/*` backward
+   compatible with the previous package while clients upgrade. Offline, the ClawChat client
+   still opens the locally cached package and `cc.storage`, while `cc.request` fails with
+   `offline` or `timeout` — show a retryable error state and keep unsent drafts in `cc.storage`.
+   See `miniapp-template/README.md` for the full schema, component, style, and error-code tables.
 
 ## Implementation cautions
 

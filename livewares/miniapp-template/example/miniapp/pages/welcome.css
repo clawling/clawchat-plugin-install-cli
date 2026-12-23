@@ -1,0 +1,55 @@
+.welcome-page {
+  min-height: 100vh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.hero {
+  background: linear-gradient(135deg, #2563eb, #1d4ed8);
+  color: #ffffff;
+  padding-top: var(--cc-capsule-top, 12px);
+  padding-left: 16px;
+  padding-right: calc(var(--cc-capsule-width, 88px) + var(--cc-capsule-right, 12px) + 16px);
+  padding-bottom: 24px;
+}
+
+.hero-bar {
+  min-height: var(--cc-capsule-height, 32px);
+  display: flex;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.hero-back {
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+.hero-title {
+  display: block;
+  font-size: 24px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.hero-sub {
+  display: block;
+  font-size: 14px;
+  opacity: 0.9;
+  line-height: 1.5;
+}
+
+.welcome-body {
+  padding: 16px;
+}
+
+.section-title {
+  display: block;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
