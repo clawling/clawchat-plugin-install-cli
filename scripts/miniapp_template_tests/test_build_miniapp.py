@@ -331,6 +331,24 @@ class BuildMiniAppTests(unittest.TestCase):
             self.assertIn(kept, pkg_entries)
         self.assertIn("keep-me.txt", pkg_entries)
 
+    def test_rejects_underscore_language_keys(self) -> None:
+        for field in ("name_i18n", "changelog_i18n"):
+            with self.subTest(field=field):
+                ex = self._fresh_example()
+                self._mutate_meta(ex, **{field: {"zh_Hant": "隨手記"}})
+                rc, _, err = self._run_build(ex, check_only=True)
+                self.assertEqual(rc, 1)
+                self.assertIn('use "zh-Hant"', err)
+        ex = self._fresh_example()
+
+        def use_underscore(app):
+            app["tabBar"]["list"][0]["text_i18n"] = {"zh_Hant": "筆記"}
+
+        self._mutate_app_json(ex, use_underscore)
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn('use "zh-Hant"', err)
+
     def test_rejects_symlink(self) -> None:
         ex = self._fresh_example()
         os.symlink("app.json", os.path.join(ex, "miniapp", "link.json"))
@@ -451,6 +469,135 @@ class BuildMiniAppTests(unittest.TestCase):
         rc, _, err = self._run_build(ex, check_only=True)
         self.assertEqual(rc, 1)
         self.assertIn("invalid JSON", err)
+
+    def test_rejects_bad_window_in_undeclared_page_json(self) -> None:
+        ex = self._fresh_example()
+        with open(os.path.join(ex, "miniapp", "pages", "draft.json"), "w", encoding="utf-8") as fh:
+            json.dump({"navigationStyle": "none"}, fh)
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("pages/draft.json", err)
+
+    def test_rejects_non_printable_ascii_filename(self) -> None:
+        ex = self._fresh_example()
+        bad_rel = "lib/café.txt"
+        with open(os.path.join(ex, "miniapp", "lib", "café.txt"), "w", encoding="utf-8") as fh:
+            fh.write("x")
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn(bad_rel, err)
+        self.assertIn("ASCII", err)
+
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("lib/café.txt", b"x")
+        with self.assertRaisesRegex(client_contract.ContractError, "ASCII"):
+            client_contract.validate_package_zip(buf.getvalue())
+
+    def test_excludes_uppercase_text_extension_like_the_client(self) -> None:
+        ex = self._fresh_example()
+        with open(os.path.join(ex, "miniapp", "lib", "extra.JS"), "w", encoding="utf-8") as fh:
+            fh.write("module.exports = 1;\n")
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 0, err)
+        self.assertIn("lib/extra.JS", err)
+        self.assertIn("excluded", err)
+
+    def test_rejects_case_insensitive_duplicate_paths(self) -> None:
+        buf = io.BytesIO()
+        with zipfile.ZipFile(buf, "w") as zf:
+            zf.writestr("lib/Helper.js", b"module.exports = 1;\n")
+            zf.writestr("lib/helper.js", b"module.exports = 2;\n")
+        with self.assertRaisesRegex(client_contract.ContractError, "duplicate entry"):
+            client_contract.validate_package_zip(buf.getvalue())
+
+        ex = self._fresh_example()
+        p1 = os.path.join(ex, "miniapp", "lib", "Helper.js")
+        p2 = os.path.join(ex, "miniapp", "lib", "helper.js")
+        with open(p1, "w", encoding="utf-8") as fh:
+            fh.write("module.exports = 1;\n")
+        with open(p2, "w", encoding="utf-8") as fh:
+            fh.write("module.exports = 2;\n")
+        if os.path.samefile(p1, p2):
+            self.skipTest("filesystem is case-insensitive")
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("lib/helper.js", err)
+        self.assertIn("lib/Helper.js", err)
+        self.assertIn("duplicate", err)
+
+    def test_rejects_too_many_routes(self) -> None:
+        ex = self._fresh_example()
+        many = [{"match": f"#/r{i}", "page": "note"} for i in range(51)]
+        self._mutate_app_json(ex, lambda app: app.__setitem__("routes", many))
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("app.json:routes", err)
+        self.assertIn("50", err)
+
+    def test_rejects_route_match_too_long(self) -> None:
+        ex = self._fresh_example()
+        long_match = "#/" + ("a" * 199)
+        self._mutate_app_json(ex, lambda app: app["routes"][0].__setitem__("match", long_match))
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("app.json:routes[0].match", err)
+        self.assertIn("200", err)
+
+    def test_rejects_route_match_with_query_mark(self) -> None:
+        ex = self._fresh_example()
+        self._mutate_app_json(ex, lambda app: app["routes"][0].__setitem__("match", "#/note/:id?foo=1"))
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("app.json:routes[0].match", err)
+        self.assertIn("?", err)
+
+    def test_rejects_route_match_root_or_empty_segment(self) -> None:
+        for bad_match in ("#/", "#/note/", "#/note//id"):
+            with self.subTest(bad_match=bad_match):
+                ex = self._fresh_example()
+                self._mutate_app_json(ex, lambda app, m=bad_match: app["routes"][0].__setitem__("match", m))
+                rc, _, err = self._run_build(ex, check_only=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("app.json:routes[0].match", err)
+
+    def test_rejects_route_invalid_param_segment(self) -> None:
+        for bad_match in ("#/note/:1bad", "#/note/:a-b", "#/note/:"):
+            with self.subTest(bad_match=bad_match):
+                ex = self._fresh_example()
+                self._mutate_app_json(ex, lambda app, m=bad_match: app["routes"][0].__setitem__("match", m))
+                rc, _, err = self._run_build(ex, check_only=True)
+                self.assertEqual(rc, 1)
+                self.assertIn("app.json:routes[0].match", err)
+                self.assertIn("invalid parameter", err)
+
+    def test_rejects_route_duplicate_param_name(self) -> None:
+        ex = self._fresh_example()
+        self._mutate_app_json(ex, lambda app: app["routes"][0].__setitem__("match", "#/note/:id/copy/:id"))
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn("app.json:routes[0].match", err)
+        self.assertIn(":id", err)
+
+    def test_client_contract_rejects_invalid_routes(self) -> None:
+        def build_zip_with_routes(routes):
+            ex = self._fresh_example()
+            self._mutate_app_json(ex, lambda app: app.__setitem__("routes", routes))
+            files, _ = builder.collect_package_files(os.path.join(ex, "miniapp"), [], [])
+            return builder.build_deterministic_zip(files)
+
+        bad_cases = [
+            ([{"match": f"#/r{i}", "page": "note"} for i in range(51)], "too many routes"),
+            ([{"match": "#/" + ("a" * 199), "page": "note"}], "exceeds 200"),
+            ([{"match": "#/note/:id?x=1", "page": "note"}], "must not contain"),
+            ([{"match": "#/", "page": "note"}], "empty segment"),
+            ([{"match": "#/note/:1bad", "page": "note"}], "invalid param"),
+            ([{"match": "#/note/:id/:id", "page": "note"}], "duplicate param"),
+        ]
+        for routes, pattern in bad_cases:
+            with self.subTest(pattern=pattern):
+                with self.assertRaisesRegex(client_contract.ContractError, pattern):
+                    client_contract.validate_package_zip(build_zip_with_routes(routes))
 
 
 if __name__ == "__main__":

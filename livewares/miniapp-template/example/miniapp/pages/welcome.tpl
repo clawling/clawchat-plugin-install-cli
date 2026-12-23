@@ -10,7 +10,7 @@
     <view class="card">
       <text class="section-title">Capsule-safe layout</text>
       <text class="muted">
-        Pages with navigationStyle set to custom use --cc-safe-top and --cc-actions-* CSS variables
+        Pages with navigationStyle set to custom use --cc-capsule-* CSS variables
         so interactive controls never overlap the shell capsule.
       </text>
     </view>

@@ -40,7 +40,7 @@
         "text": "Notes",
         "text_i18n": {
           "zh": "笔记",
-          "zh_Hant": "筆記",
+          "zh-Hant": "筆記",
           "en": "Notes",
           "ja": "メモ",
           "ko": "노트",
@@ -54,7 +54,7 @@
         "text": "Tags",
         "text_i18n": {
           "zh": "标签",
-          "zh_Hant": "標籤",
+          "zh-Hant": "標籤",
           "en": "Tags",
           "ja": "タグ",
           "ko": "태그",
@@ -68,7 +68,7 @@
         "text": "About",
         "text_i18n": {
           "zh": "关于",
-          "zh_Hant": "關於",
+          "zh-Hant": "關於",
           "en": "About",
           "ja": "情報",
           "ko": "정보",

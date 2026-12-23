@@ -52,6 +52,8 @@ MAX_CHANGELOG_UTF16 = 300
 MAX_TAB_TEXT_UTF16 = 16
 MAX_SEMVER_LEN = 64
 MAX_SEMVER_NUM_DIGITS = 9
+MAX_ROUTES = 50
+MAX_ROUTE_MATCH_LEN = 200
 RETENTION_LIVE_RELEASES = 3
 
 TEXT_EXTENSIONS = frozenset({".js", ".json", ".tpl", ".css", ".txt"})
@@ -85,6 +87,11 @@ SHA256_RE = re.compile(r"^[0-9a-f]{64}$", re.ASCII)
 ICON_HASH_RE = re.compile(r"^[0-9a-f]{12}$", re.ASCII)
 ICON_URL_RE = re.compile(r"^/miniapp/icon-([0-9a-f]{12})$", re.ASCII)
 PACKAGE_URL_RE = re.compile(r"^(/[A-Za-z0-9._~-]+)+$", re.ASCII)
+ROUTE_PARAM_RE = re.compile(r"^:[A-Za-z_][A-Za-z0-9_]*$", re.ASCII)
+
+
+def is_printable_ascii(text: str) -> bool:
+    return all(0x20 <= ord(ch) <= 0x7E for ch in text)
 
 
 def utf16_len(text: str) -> int:
@@ -273,6 +280,10 @@ def _validate_i18n_map(
     for key, val in obj.items():
         if not isinstance(key, str) or not key.strip():
             errors.append((label, "language key must be a non-empty string"))
+            continue
+        if "_" in key:
+            # The client looks keys up as BCP-47 tags with hyphens; it never matches "zh_Hant".
+            errors.append((f"{label}.{key}", f'use "{key.replace("_", "-")}" (hyphen, not underscore)'))
             continue
         if not isinstance(val, str) or not val.strip():
             errors.append((f"{label}.{key}", "must be a non-blank string"))
@@ -510,6 +521,9 @@ def _validate_routes(
     if not isinstance(routes, list):
         errors.append((label, "must be a list"))
         return
+    if len(routes) > MAX_ROUTES:
+        errors.append((label, f"exceeds maximum of {MAX_ROUTES} routes (got {len(routes)})"))
+        return
     for idx, item in enumerate(routes):
         item_label = f"{label}[{idx}]"
         if not isinstance(item, dict):
@@ -517,13 +531,32 @@ def _validate_routes(
             continue
         match = item.get("match")
         if not isinstance(match, str) or not match.startswith("#/") or any(c.isspace() for c in match):
-            errors.append((f"{item_label}.match", "must be a hash route starting with '#/'"))
+            errors.append((f"{item_label}.match", "must be a hash route starting with '#/' without whitespace"))
+        elif utf16_len(match) > MAX_ROUTE_MATCH_LEN:
+            errors.append((f"{item_label}.match", f"exceeds maximum length of {MAX_ROUTE_MATCH_LEN} characters"))
+        elif "?" in match:
+            errors.append((f"{item_label}.match", "must not contain '?'"))
         else:
-            rest = match[2:]
-            if rest:
-                segs = rest.split("/")
-                if any(not seg or (seg.startswith(":") and len(seg) == 1) for seg in segs):
-                    errors.append((f"{item_label}.match", "contains an empty segment or unnamed ':param'"))
+            segs = match[2:].split("/")
+            seen_params: set[str] = set()
+            for seg in segs:
+                if not seg:
+                    errors.append((f"{item_label}.match", "must not be '#/' or contain empty segments"))
+                    break
+                if seg.startswith(":"):
+                    if not ROUTE_PARAM_RE.fullmatch(seg):
+                        errors.append(
+                            (
+                                f"{item_label}.match",
+                                f"invalid parameter segment '{seg}' (must match ^:[A-Za-z_][A-Za-z0-9_]*$)",
+                            )
+                        )
+                        break
+                    param_name = seg[1:]
+                    if param_name in seen_params:
+                        errors.append((f"{item_label}.match", f"duplicate parameter ':{param_name}'"))
+                        break
+                    seen_params.add(param_name)
         page = item.get("page")
         if not isinstance(page, str) or page not in pages_set:
             errors.append((f"{item_label}.page", "must reference a declared page"))
@@ -563,9 +596,11 @@ def validate_app_json(
                 errors.append((js_path, f"missing script for page '{name}'"))
             if tpl_path not in included_files:
                 errors.append((tpl_path, f"missing template for page '{name}'"))
-            page_json_path = f"pages/{name}.json"
-            if page_json_path in parsed_json:
-                _validate_window(parsed_json[page_json_path], page_json_path, errors, allow_dark=True)
+
+    # The client checks every pages/**/*.json in the package, including undeclared pages.
+    for path in sorted(parsed_json):
+        if path.startswith("pages/"):
+            _validate_window(parsed_json[path], path, errors, allow_dark=True)
 
     if "entry" in app:
         entry = app["entry"]
@@ -600,6 +635,7 @@ def collect_package_files(
     file_count = 0
     total_bytes = 0
     oversize_reported = False
+    seen_lower: dict[str, str] = {}
 
     def walk(cur_dir: str, rel_prefix: str) -> None:
         nonlocal file_count, total_bytes, oversize_reported
@@ -613,7 +649,10 @@ def collect_package_files(
             try:
                 name.encode("utf-8")
             except UnicodeEncodeError:
-                errors.append((repr(rel), "filename is not valid UTF-8"))
+                errors.append((repr(rel), "path must contain only printable ASCII characters (0x20-0x7E)"))
+                continue
+            if not is_printable_ascii(name):
+                errors.append((rel, "path must contain only printable ASCII characters (0x20-0x7E)"))
                 continue
             if "\\" in name or ":" in name:
                 errors.append((rel, "filename must not contain '\\' or ':'"))
@@ -640,8 +679,11 @@ def collect_package_files(
                 errors.append((rel, "only regular files and directories are allowed"))
                 continue
 
-            ext = os.path.splitext(name)[1].lower()
+            # The client matches asset extensions case-insensitively but text
+            # extensions (.js/.json/.tpl/.css/.txt) case-sensitively.
+            raw_ext = os.path.splitext(name)[1]
             is_asset = rel.startswith("assets/")
+            ext = raw_ext.lower() if is_asset else raw_ext
             if is_asset:
                 if ext not in ASSET_EXTENSIONS:
                     warnings.append((rel, "unsupported asset extension, excluded"))
@@ -650,6 +692,13 @@ def collect_package_files(
                 if ext not in TEXT_EXTENSIONS:
                     warnings.append((rel, "unsupported file extension outside assets/, excluded"))
                     continue
+
+            lower_rel = rel.lower()
+            prev_rel = seen_lower.get(lower_rel)
+            if prev_rel is not None:
+                errors.append((rel, f"case-insensitive duplicate path of '{prev_rel}'"))
+                continue
+            seen_lower[lower_rel] = rel
 
             file_count += 1
             total_bytes += st.st_size
