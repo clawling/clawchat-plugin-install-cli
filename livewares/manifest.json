@@ -57,8 +57,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "4882660c67be525917567f6bf2e3eada79fdd3de3e773b47447cac372d36a353",
-            "bytes": 23554
+            "sha256": "51c090ab865ebdea2539aaddf69a5a32d5c5925ffe0c354efabd13a9418536c8",
+            "bytes": 25583
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -67,7 +67,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp.meta.json",
-            "sha256": "dd722e6e666c9c8b44a2d6272316a9e0a9ed48b5ecccd7b0ee937a230c68e1c7",
+            "sha256": "fd6af50127f6af4437dc6f6ab729fd144e6ff99c1f9f94228862260debe2ae60",
             "bytes": 530
           },
           {
@@ -82,7 +82,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp/app.json",
-            "sha256": "95b3f47d9722885454465b71e9b33a5baa463ffd3f1e39210d59b5f78b6d98f3",
+            "sha256": "dde2f192a665a325c111018584fa11e5533d76eba8a09ff62cb5c857366d7788",
             "bytes": 1841
           },
           {
@@ -217,13 +217,13 @@
           },
           {
             "path": "miniapp-template/example/tools/build_miniapp.py",
-            "sha256": "c3f674aa71a4bc1cd7ffd8efa3cf7ffeb012902a1c187ba45c6cb0543bca53a4",
-            "bytes": 42136
+            "sha256": "cefef7c56a8f00056df74d2c46eb5af49d7e7f49cda9f11b8bd1b9002a67392e",
+            "bytes": 42381
           },
           {
             "path": "miniapp-template/example/web/fallback.html",
-            "sha256": "01378e7f938e87f211f2e5f0c4d6913da893b8e63d28d8b0811da8e3eee704eb",
-            "bytes": 4904
+            "sha256": "dbf30fa9a80578e6a9d58ade063bddb6074bcd4dc4a6e0e802f79a4af7a7840c",
+            "bytes": 5676
           },
           {
             "path": "miniapp-template/liveware.json",
@@ -289,8 +289,8 @@
         "files": [
           {
             "path": "miniapp-template/README.md",
-            "sha256": "4882660c67be525917567f6bf2e3eada79fdd3de3e773b47447cac372d36a353",
-            "bytes": 23554
+            "sha256": "51c090ab865ebdea2539aaddf69a5a32d5c5925ffe0c354efabd13a9418536c8",
+            "bytes": 25583
           },
           {
             "path": "miniapp-template/example/.gitignore",
@@ -299,7 +299,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp.meta.json",
-            "sha256": "dd722e6e666c9c8b44a2d6272316a9e0a9ed48b5ecccd7b0ee937a230c68e1c7",
+            "sha256": "fd6af50127f6af4437dc6f6ab729fd144e6ff99c1f9f94228862260debe2ae60",
             "bytes": 530
           },
           {
@@ -314,7 +314,7 @@
           },
           {
             "path": "miniapp-template/example/miniapp/app.json",
-            "sha256": "95b3f47d9722885454465b71e9b33a5baa463ffd3f1e39210d59b5f78b6d98f3",
+            "sha256": "dde2f192a665a325c111018584fa11e5533d76eba8a09ff62cb5c857366d7788",
             "bytes": 1841
           },
           {
@@ -449,13 +449,13 @@
           },
           {
             "path": "miniapp-template/example/tools/build_miniapp.py",
-            "sha256": "c3f674aa71a4bc1cd7ffd8efa3cf7ffeb012902a1c187ba45c6cb0543bca53a4",
-            "bytes": 42136
+            "sha256": "cefef7c56a8f00056df74d2c46eb5af49d7e7f49cda9f11b8bd1b9002a67392e",
+            "bytes": 42381
           },
           {
             "path": "miniapp-template/example/web/fallback.html",
-            "sha256": "01378e7f938e87f211f2e5f0c4d6913da893b8e63d28d8b0811da8e3eee704eb",
-            "bytes": 4904
+            "sha256": "dbf30fa9a80578e6a9d58ade063bddb6074bcd4dc4a6e0e802f79a4af7a7840c",
+            "bytes": 5676
           },
           {
             "path": "miniapp-template/liveware.json",

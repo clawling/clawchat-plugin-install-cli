@@ -145,9 +145,10 @@ and verification results before handing publishing to `clawchat-liveware`.
 Choose package mode when the user asks for a mini app, or when a new app naturally has multiple
 pages and a native tab bar. Package mode ships a deterministic zip code bundle plus a manifest v2
 JSON that the ClawChat client downloads, verifies by `sha256`, caches locally, and runs in its
-built-in runtime; browsers and older clients open the root URL and see `fallback.html`. During
-rollout, avoid making general-audience apps package-only without keeping the root fallback page
-working.
+built-in runtime. Packages run in ClawChat 1.0.49 or later on Android and iOS and 1.0.50 or later on
+macOS 14+, and only for accounts that already have mini apps (gradual rollout). Windows, macOS 13
+and earlier, older versions, and other accounts open the root URL and see `fallback.html`, so keep
+that page working in every app.
 
 1. **Get the template.** Download every file listed under `livewares.openclaw.miniapp-template`
    in `livewares/manifest.json` (`hermes` lists the same files) from the same `skills-vX.Y.Z`
@@ -173,7 +174,7 @@ working.
      `cc.setNavigationBarTitle`, `cc.storage.get/set/remove`, `cc.showToast`, `cc.showModal`,
      `cc.showActionSheet`, `cc.share`, `cc.openChat`, `cc.close`, `cc.setClipboardData`,
      `cc.getSystemInfo`, and `cc.getViewer`.
-   - Avoid the five most common mistakes:
+   - Avoid the six most common mistakes:
      - `cc.request` sends payloads in `body` (not `data`), accepts optional `query`, does not
        accept custom `header`, and resolves `{ status, data }`.
      - `cc.share({ path, title })` requires `path` starting with `/` (**no `#`**) that is `/`
@@ -184,6 +185,8 @@ working.
        out.
      - Every path inside `miniapp/` must use printable ASCII only (`0x20–0x7E`) and be
        case-insensitively unique.
+     - Keys in `name_i18n`, `changelog_i18n`, and `text_i18n` use hyphens (`zh-Hant`, not
+       `zh_Hant`); the client never matches an underscore.
 
 3. **Build and serve locally.** Validate first, then build `dist/`, and run the bundled Python
    HTTP server (do **not** use static hosting for mini apps; serve `dist/`, `fallback.html`,

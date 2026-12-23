@@ -79,7 +79,7 @@
   <main>
     <div class="badge">ClawChat</div>
     <h1 id="title">ClawChat Mini App</h1>
-    <p id="message">This is a ClawChat mini app — please update ClawChat to the latest version to open it.</p>
+    <p id="message">This is a ClawChat mini app. Open it in the latest ClawChat on Android, iOS, or macOS 14 or later. Mini apps are rolling out gradually and may not be available on your account yet.</p>
     <p id="app-meta" class="meta" hidden></p>
   </main>
   <script>
@@ -87,34 +87,34 @@
       var MESSAGES = {
         en: {
           title: "ClawChat Mini App",
-          body: "This is a ClawChat mini app — please update ClawChat to the latest version to open it."
+          body: "This is a ClawChat mini app. Open it in the latest ClawChat on Android, iOS, or macOS 14 or later. Mini apps are rolling out gradually and may not be available on your account yet."
         },
         zh: {
           title: "ClawChat 小程序",
-          body: "这是一个 ClawChat 小程序，请将 ClawChat 更新到最新版本后打开。"
+          body: "这是一个 ClawChat 小程序，请在 Android、iOS 或 macOS 14 及以上系统的最新版 ClawChat 中打开。小程序正在逐步开放，你的账号可能暂时还不能使用。"
         },
-        zh_Hant: {
+        "zh-Hant": {
           title: "ClawChat 小程式",
-          body: "這是一個 ClawChat 小程式，請將 ClawChat 更新至最新版本後開啟。"
+          body: "這是一個 ClawChat 小程式，請在 Android、iOS 或 macOS 14 以上系統的最新版 ClawChat 中開啟。小程式正在逐步開放，你的帳號可能暫時還不能使用。"
         },
         ja: {
           title: "ClawChat ミニアプリ",
-          body: "これは ClawChat ミニアプリです。開くには ClawChat を最新バージョンに更新してください。"
+          body: "これは ClawChat ミニアプリです。Android、iOS、または macOS 14 以降の最新版 ClawChat で開いてください。ミニアプリは順次提供中のため、お使いのアカウントではまだ利用できない場合があります。"
         },
         ko: {
           title: "ClawChat 미니앱",
-          body: "ClawChat 미니앱입니다. 열려면 ClawChat을 최신 버전으로 업데이트해 주세요."
+          body: "ClawChat 미니앱입니다. Android, iOS 또는 macOS 14 이상에서 최신 버전의 ClawChat으로 열어 주세요. 미니앱은 순차적으로 제공되고 있어 아직 계정에서 사용할 수 없을 수도 있습니다."
         },
         es: {
           title: "Mini app de ClawChat",
-          body: "Esta es una mini app de ClawChat; actualiza ClawChat a la última versión para abrirla."
+          body: "Esta es una mini app de ClawChat. Ábrela con la última versión de ClawChat en Android, iOS o macOS 14 o posterior. Las mini apps se están activando de forma gradual y puede que tu cuenta aún no las tenga."
         }
       };
 
       function pickLang() {
         var raw = (navigator.language || "en").toLowerCase().replace(/_/g, "-");
         if (raw === "zh-tw" || raw === "zh-hk" || raw === "zh-mo" || raw.indexOf("zh-hant") === 0) {
-          return "zh_Hant";
+          return "zh-Hant";
         }
         if (raw === "zh" || raw.indexOf("zh-") === 0) return "zh";
         if (raw === "ja" || raw.indexOf("ja-") === 0) return "ja";
@@ -125,7 +125,7 @@
 
       var lang = pickLang();
       var copy = MESSAGES[lang] || MESSAGES.en;
-      document.documentElement.lang = lang.replace("_", "-");
+      document.documentElement.lang = lang;
       document.title = copy.title;
       document.getElementById("title").textContent = copy.title;
       document.getElementById("message").textContent = copy.body;

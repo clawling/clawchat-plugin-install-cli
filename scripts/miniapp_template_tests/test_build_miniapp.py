@@ -331,6 +331,24 @@ class BuildMiniAppTests(unittest.TestCase):
             self.assertIn(kept, pkg_entries)
         self.assertIn("keep-me.txt", pkg_entries)
 
+    def test_rejects_underscore_language_keys(self) -> None:
+        for field in ("name_i18n", "changelog_i18n"):
+            with self.subTest(field=field):
+                ex = self._fresh_example()
+                self._mutate_meta(ex, **{field: {"zh_Hant": "隨手記"}})
+                rc, _, err = self._run_build(ex, check_only=True)
+                self.assertEqual(rc, 1)
+                self.assertIn('use "zh-Hant"', err)
+        ex = self._fresh_example()
+
+        def use_underscore(app):
+            app["tabBar"]["list"][0]["text_i18n"] = {"zh_Hant": "筆記"}
+
+        self._mutate_app_json(ex, use_underscore)
+        rc, _, err = self._run_build(ex, check_only=True)
+        self.assertEqual(rc, 1)
+        self.assertIn('use "zh-Hant"', err)
+
     def test_rejects_symlink(self) -> None:
         ex = self._fresh_example()
         os.symlink("app.json", os.path.join(ex, "miniapp", "link.json"))

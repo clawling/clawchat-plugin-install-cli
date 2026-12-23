@@ -7,7 +7,12 @@ A ClawChat mini app ships as a deterministic zip code package (`app.json`, `page
 `assets/*`) plus a small JSON manifest (`manifest_version: 2`). The ClawChat client fetches the
 manifest, downloads the zip once, verifies its `sha256`, caches the bundle locally, and runs your
 pages inside its built-in runtime. Your server only serves the manifest, the immutable package and
-icon blobs, a fallback page for browsers and older clients, and your `/api/*` backend.
+icon blobs, a fallback page for clients that cannot run packages, and your `/api/*` backend.
+
+**Which clients run packages:** ClawChat 1.0.49 or later on Android and iOS, and 1.0.50 or later on
+macOS 14+. The feature is rolling out gradually, so it also depends on the viewer's account.
+Windows, macOS 13 and earlier, older versions, and accounts without mini apps open your root page
+(`/`) as a normal web Liveware, so always keep `fallback.html` (or a real web version) working.
 
 ## Fetch the template
 
@@ -30,7 +35,7 @@ Keep the relative directory layout below `miniapp-template/` intact.
 | `example/miniapp/` | Example "Pocket Notes" package source (`app.json`, `app.js`, `app.css`, `lib/api.js`, `pages/*`, `assets/*`). |
 | `example/tools/build_miniapp.py` | Zero-dependency Python (>= 3.9) validator, deterministic zip packager, and rollback tool. |
 | `example/server.py` | Zero-dependency Python server for `dist/`, fallback HTML, and `/api/*`. |
-| `example/web/fallback.html` | Self-contained 6-language fallback page shown in browsers and older ClawChat clients. |
+| `example/web/fallback.html` | Self-contained 6-language fallback page shown by clients that cannot run packages. |
 | `example/.gitignore` | Ignores generated `dist/`, runtime `data/`, and `__pycache__/`. |
 
 `example/miniapp.meta.json` omits `owner_agent_id` by default. Add `"owner_agent_id": "<your agent id>"`
@@ -65,7 +70,7 @@ only if you want the manifest to declare the owning agent (must match the regist
       {
         "page": "notes",
         "text": "Notes",
-        "text_i18n": { "zh": "笔记", "zh_Hant": "筆記", "en": "Notes", "ja": "メモ", "ko": "노트", "es": "Notas" },
+        "text_i18n": { "zh": "笔记", "zh-Hant": "筆記", "en": "Notes", "ja": "メモ", "ko": "노트", "es": "Notas" },
         "icon": "assets/tab-notes.png",
         "selectedIcon": "assets/tab-notes-on.png"
       }
@@ -85,13 +90,15 @@ fails package installation in the ClawChat client (and fails `build_miniapp.py`)
 | `window` | No | Object with optional `navigationBarTitleText` (`string`), `navigationBarBackgroundColor` (`#RRGGBB`), `backgroundColor` (`#RRGGBB`), `navigationBarTextStyle` (`"black"` \| `"white"`), `navigationStyle` (`"default"` \| `"custom"`), and `dark` (same keys, no nested `dark`). |
 | `pages/<name>.json` | No | Optional per-page override file with the exact same schema as `window` (including non-nested `dark`). Invalid JSON or invalid fields in any `pages/*.json` fail the whole package. Runtime merge order: `app.window` -> `page.json` -> (in dark mode) `app.window.dark` -> `page.json.dark`. |
 | `tabBar` | No | Object with optional `color`, `selectedColor`, `backgroundColor` (`#RRGGBB`), optional `dark` (those three colors only, no nested `dark`), and required `list` of **2 to 5** items. |
-| `tabBar.list[]` | Yes (with `tabBar`) | `page` (unique, must be in `pages`), `text` (non-blank string, <= 16 UTF-16 code units), optional `text_i18n` (map of non-blank lang -> non-blank string <= 16 UTF-16 units), optional `icon` and `selectedIcon` (package paths under `assets/`, no `\`, `.`, `..`, or empty segments, file must exist in package; 81x81 PNG recommended). |
+| `tabBar.list[]` | Yes (with `tabBar`) | `page` (unique, must be in `pages`), `text` (non-blank string, <= 16 UTF-16 code units), optional `text_i18n` (map of language tag, hyphenated like `zh-Hant`, -> non-blank string <= 16 UTF-16 units), optional `icon` and `selectedIcon` (package paths under `assets/`, no `\`, `.`, `..`, or empty segments, file must exist in package; 81x81 PNG recommended). |
 
 ### Builder error vs client truncation
 
 `build_miniapp.py` is intentionally strict so silent truncation never reaches users:
 
 - **Length limits (`manifest.name` > 64, `manifest.changelog` > 300, their `*_i18n` values, and `tabBar.list[].text` / `text_i18n` > 16 UTF-16 units):** the ClawChat client truncates overlong values, whereas `build_miniapp.py` fails the build with an error.
+- **Language keys in every `*_i18n` map:** use hyphens (`zh-Hant`). The client never matches `zh_Hant`
+  and shows another language instead; `build_miniapp.py` fails the build on an underscore.
 - **Page names and semver pre-release numbers:** `build_miniapp.py` rejects duplicate or non-`[A-Za-z0-9_/-]` `pages` entries and caps numeric semver pre-release identifiers at 9 digits; the client requires non-empty `pages` with matching `.js`/`.tpl` files and caps major/minor/patch at 9 digits.
 
 ## Templates, styles, and runtime model
@@ -105,7 +112,7 @@ fails package installation in the ClawChat client (and fails `build_miniapp.py`)
   - `<block>` groups elements without adding a wrapper node.
   - `<include src="..."/>` expands another template at compile time (max nesting depth 8).
 - **Events and attributes:**
-  - Binding syntax: `^(bind|catch|capture-bind|capture-catch):?(.+)$` (colon optional, e.g. `bindtap`, `catch:tap`, `capture-bind:tap`).
+  - Binding syntax: `^(bind|catch|capture-bind|capture-catch):?(.+)$` (colon optional, e.g. `bindtap`, `catch:tap`). `capture-bind` / `capture-catch` are accepted but run in the bubbling phase, exactly like `bind` / `catch`.
   - Supported events: `tap`, `longpress` / `longtap` (500 ms), `input`, `change`, `confirm` (Enter), `focus`, `blur`, `scroll`, `swipe`, `outsidetap`.
   - Event object passed to handlers: `{ type, timeStamp, detail, dataset, currentTarget, target }`.
   - `data-*` attributes are camelCased onto `e.dataset` (for example `data-note-id` -> `e.dataset.noteId`). Input value arrives on `e.detail.value`.
@@ -138,7 +145,7 @@ enforces `connect-src 'none'; frame-src 'none'`. All network traffic must go thr
 - `App({ globalData, data, onLaunch(opts), onShow(opts), onHide(), onRouteChange({ route, query, isTab, depth }) })` — when an optional `app.tpl` exists, `this.setData` drives the app-level overlay.
 - `Page({ data, onLoad(query), onShow(), onReady(), onHide(), onUnload(), onPageScroll(detail), ...handlers })`.
 - `this.setData(patch, cb?)` — supports dot and index paths (e.g. `"items[0].done"`), filters `__proto__` / `constructor` / `prototype`, and invokes `cb` after rendering.
-- `require(path)` — CommonJS module loader supporting relative paths, optional `.js` / `.json` / `/index.js`, and JSON imports.
+- `require(path)` — CommonJS module loader supporting relative paths, optional `.js` / `.json` / `/index.js`. JSON can be imported only from `lib/` and `i18n/`; elsewhere `require` throws `module not found`.
 - `getApp()` and `getCurrentPages()` — access the app instance and current page stack.
 
 ## `cc.*` API summary
@@ -150,28 +157,45 @@ take positional arguments and are Promise-only.
 | API | Signature and return | Error codes | Limits and behaviour |
 | --- | --- | --- | --- |
 | `cc.request` | `({ path, method?, query?, body? }) -> Promise<{ status, data }>` | `bad_args`, `offline`, `timeout`, `too_large`, `http_<status>` (carries `status`, `data`) | Same host only (`path` starts with single `/`, no `\`, no 3xx redirects); methods `GET`, `POST`, `PUT`, `PATCH`, `DELETE`; 15 s timeout; 4 MB max response; no custom `header` option; `body` is JSON-encoded for non-GET; JSON responses auto-parsed; auth via `Cookie` (never `Authorization`); still works while pooled in background. |
-| `cc.navigateTo` | `({ url }) -> Promise<{}>` | `is_tab`, `stack_full`, `no_page` | Pushes a non-tab page (e.g. `"note?id=1"`); max stack depth **10**. |
-| `cc.redirectTo` | `({ url }) -> Promise<{}>` | `is_tab`, `no_page` | Replaces the top page; cannot target a tab page. |
+| `cc.navigateTo` | `({ url }) -> Promise<{}>` | `is_tab`, `stack_full`, `no_page`, `cancelled`, `page_failed` | Pushes a non-tab page (e.g. `"note?id=1"`); max stack depth **10**. |
+| `cc.redirectTo` | `({ url }) -> Promise<{}>` | `is_tab`, `no_page`, `cancelled`, `page_failed` | Replaces the top page; cannot target a tab page. |
 | `cc.navigateBack` | `({ delta? }) -> Promise<{}>` | `at_root` | `delta` defaults to `1`; keeps at least 1 root page. |
-| `cc.reLaunch` | `({ url }) -> Promise<{}>` | `no_page` | Clears the stack and opens the target (may be a tab page). |
-| `cc.switchTab` | `({ url \| page }) -> Promise<{}>` | `not_tab`, `no_page` | Switches to a page declared in `tabBar.list`. |
+| `cc.reLaunch` | `({ url }) -> Promise<{}>` | `no_page`, `cancelled`, `page_failed` | Clears the stack and opens the target (may be a tab page). |
+| `cc.switchTab` | `({ url \| page }) -> Promise<{}>` | `not_tab`, `no_page`, `cancelled`, `page_failed` | Switches to a page declared in `tabBar.list`. |
 | `cc.pageScrollTo` | `({ scrollTop?, duration? }) -> Promise<{}>` | — | Scrolls the current top page; `duration === 0` is instant, otherwise smooth. |
 | `cc.setNavigationBarTitle` | `({ title }) -> Promise<{}>` | `bad_args` | Built into `runtime: 1` (call directly, no feature check needed); `title` must be a string, trimmed and truncated to 64 UTF-16 units. |
 | `cc.showToast` | `({ title }) -> Promise<null>` | — | `title` truncated to 60 chars; empty string or non-foreground calls are ignored silently. |
 | `cc.showModal` | `({ title?, content?, confirmText?, cancelText?, showCancel? }) -> Promise<{ confirm, cancel }>` | — | `title` <= 60, `content` <= 500, button labels <= 8, `showCancel` defaults to `true`; resolves `{ confirm: false, cancel: true }` when not foreground. |
 | `cc.showActionSheet` | `({ itemList }) -> Promise<{ tapIndex }>` | `bad_args`, `cancel` | Non-empty `itemList`, up to 6 items (each <= 30 chars); rejects `cancel` on cancel or when not foreground. |
 | `cc.openChat` | `({ draft? }) -> Promise<null>` | `unsupported`, `forbidden`, `cancel`, `failed` | `draft` <= 2000 chars; targets only the registering `owner_agent_id` (missing owner or backgrounded -> `unsupported`; manifest `owner_agent_id` mismatch -> `forbidden`); shows native confirmation; **prefills only, never auto-sends**. |
-| `cc.share` | `({ path, title? }) -> Promise<null>` | `bad_args`, `unsupported` | `path` <= 500 chars, trimmed, must match `^/[A-Za-z0-9._~%/-]*$` (starts with `/`, **no `#`**, no `..` / `//` / `.`), and must be `/` or match `app.json` `routes`. Sends bare link `https://<host>/?cc=mp#<path>` (`title` <= 60 is **not** inserted into the chat message; no `desc`). Cancelling does not reject; backgrounded -> `unsupported`. |
+| `cc.share` | `({ path, title? }) -> Promise<null>` | `bad_args`, `unsupported`, `cancel` | `path` <= 500 chars, trimmed, must match `^/[A-Za-z0-9._~%/-]*$` (starts with `/`, **no `#`**, no `..` / `//` / `.`), and must be `/` or match `app.json` `routes`. Sends bare link `https://<host>/?cc=mp#<path>` (`title` <= 60 is **not** inserted into the chat message; no `desc`). Cancelling does not reject; calling again while a share is still open rejects `cancel`; backgrounded -> `unsupported`. |
 | `cc.close` | `() -> Promise<null>` | — | Leaves via the same path as the capsule close button (`appHide`, stays pooled); silent `null` in background. |
 | `cc.setClipboardData` | `({ text }) -> Promise<null>` | `unsupported` | `text` <= 20000 chars; backgrounded -> `unsupported`. |
-| `cc.getSystemInfo` | `() -> Object` (sync) | — | Returns `{ lang, theme, platform, safeArea: { top, right, bottom, left }, capsule: { top, right, width, height }, runtime }` (no `appVersion` or `version`). |
+| `cc.getSystemInfo` | `() -> Object` (sync) | — | Returns `{ origin, lang, theme, platform, safeArea: { top, right, bottom, left }, capsule: { top, right, width, height }, runtime }` (no `appVersion` or `version`). `platform` is `"android"`, `"iOS"`, or `"macos"`. |
 | `cc.getViewer` | `() -> { userId }` (sync) | — | Returns the signed-in account's `userId`. |
 | `cc.storage` | `get(key) -> Promise<any>`, `set(key, val) -> Promise<null>`, `remove(key) -> Promise<null>` | `too_large`, `storage_failed` | Isolated per **account x host**; key truncated to 200 chars; total serialized JSON UTF-8 <= **1 MiB**; fails closed with `storage_failed` when signed out; works while pooled in background. |
-| `cc.audio.*` | `setQueue(list, opts?)`, `play()`, `pause()`, `seek(time)`, `stop()`, `getState()`, `on(ev, fn)`, `off(ev, fn)` | `needs_gesture`, `unknown_api` | `cc.audio.play()` always rejects `needs_gesture`; playback must start from a real user tap on a `play` or `toggle-play` element. |
+| `cc.audio.*` | `setQueue(list, opts?)`, `play()`, `pause()`, `seek(time)`, `stop()`, `getState()`, `on(ev, fn)`, `off(ev, fn)` | `needs_gesture`, `unknown_api` | `cc.audio.play()` always rejects `needs_gesture`; playback must start from a real user gesture: a tap on a `play` / `toggle-play` element or a touch swipe on a `swipe-play-*` element. |
 
 **Common host/session errors (any host API):** `gone` (session was evicted), `not_ready`,
 `unknown_api`, `failed`. When pooled in the background or not foreground, `cc.openChat`,
 `cc.share`, and `cc.setClipboardData` reject with `unsupported`.
+
+**Navigation errors:** `cancelled` means a later navigation replaced this one before its page was
+ready; `page_failed` means the target page threw while loading or rendering.
+
+### On macOS
+
+Every `cc.*` call above works in the macOS window, with these differences:
+
+- `cc.close` closes the window instead of keeping the app pooled, so do not rely on `onHide` to save
+  state. `cc.storage` persists across windows.
+- A window that is open but not focused still counts as active: dialogs, `cc.openChat`, `cc.share`,
+  and `cc.setClipboardData` keep working. Calls after the window closed can reject with
+  `host_unavailable`.
+- `cc.showModal` and `cc.showActionSheet` are native sheets; an action sheet with all 6 items has no
+  Cancel button, so make one of the six a cancel item or list fewer.
+- `safeArea` is all zeros, and the swipe attributes (`swipe-play-left`, `swipe-play-right`,
+  `bindswipe`) react to touch only. Always offer a tap alternative.
 
 ## Package and manifest limits
 

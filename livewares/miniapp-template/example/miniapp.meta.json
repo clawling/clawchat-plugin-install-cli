@@ -2,7 +2,7 @@
   "name": "Pocket Notes",
   "name_i18n": {
     "zh": "随手记",
-    "zh_Hant": "隨手記",
+    "zh-Hant": "隨手記",
     "en": "Pocket Notes",
     "ja": "ポケットメモ",
     "ko": "포켓 노트",
@@ -12,7 +12,7 @@
   "changelog": "First release",
   "changelog_i18n": {
     "zh": "首次发布",
-    "zh_Hant": "首次發佈",
+    "zh-Hant": "首次發佈",
     "en": "First release",
     "ja": "初回リリース",
     "ko": "첫 번째 릴리스",

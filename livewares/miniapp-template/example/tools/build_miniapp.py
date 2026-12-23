@@ -281,6 +281,10 @@ def _validate_i18n_map(
         if not isinstance(key, str) or not key.strip():
             errors.append((label, "language key must be a non-empty string"))
             continue
+        if "_" in key:
+            # The client looks keys up as BCP-47 tags with hyphens; it never matches "zh_Hant".
+            errors.append((f"{label}.{key}", f'use "{key.replace("_", "-")}" (hyphen, not underscore)'))
+            continue
         if not isinstance(val, str) or not val.strip():
             errors.append((f"{label}.{key}", "must be a non-blank string"))
             continue
