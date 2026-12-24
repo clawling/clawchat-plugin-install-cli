@@ -432,6 +432,37 @@ describe("per-host greeting and liveware skills", () => {
     expect(section).toContain("`capture`");
   });
 
+  it("keep the Dynamic and private responses suffix rule across both clawchat-liveware skills and clawchat-liveware-dev", () => {
+    const sections = (["openclaw", "hermes"] as const).map((target) => {
+      const text = readSkill(target, "clawchat-liveware");
+      const section = text.split("## Dynamic and private responses")[1]?.split("## Safe file uploads")[0] ?? "";
+      expect(section.length, target).toBeGreaterThan(0);
+      const flat = section.replace(/\s+/g, " ");
+      expect(flat, target).toContain("Do not end a URL in a static-file suffix");
+      expect(flat, target).toContain("`.json`, `.html`, `.js`, `.css`, `.svg`");
+      expect(flat, target).toContain("caches by suffix and may ignore `Cache-Control: no-store`");
+      expect(flat, target).toContain("/api/notes");
+      expect(flat, target).toContain("`clawchat-liveware-dev`");
+      return section.trim();
+    });
+    expect(sections[0]).toBe(sections[1]);
+
+    const dev = readSkill("shared", "clawchat-liveware-dev").replace(/\s+/g, " ");
+    const constraints = dev.split("## Hard constraints")[1]?.split("## Workflow")[0] ?? "";
+    expect(constraints).toContain("Do not end a URL in a static-file suffix");
+    expect(constraints).toContain("caches by suffix and may ignore `Cache-Control: no-store`");
+    const step7 = dev.split("7. **Apply cache policy")[1]?.split("8. **Verify behavior")[0] ?? "";
+    expect(step7).toContain("do not replace the suffixless-URL rule");
+    expect(step7).toContain("`/` rather than `/index.html`");
+    expect(step7).toContain("`asset-manifest.json`");
+    const step8 = dev.split("8. **Verify behavior")[1]?.split("## Make it a mini app")[0] ?? "";
+    expect(step8).toContain("no dynamic or sign-in-protected endpoint URL ends in a static-file suffix");
+    const miniapp = dev.split("6. **Keep the mini app cache-header contract.**")[1]?.split("7. **Security, compatibility")[0] ?? "";
+    expect(miniapp).toContain("`/.well-known/clawchat-miniapp.json` is a fixed protocol path");
+    expect(miniapp).toContain("`?cb=`");
+    expect(miniapp).toContain("never contain private");
+  });
+
   it("resolve the OpenClaw CLI cache by state/config/home precedence and share it across accounts", () => {
     const text = readSkill("openclaw", "clawchat-liveware").replace(/\s+/g, " ");
     expect(text).toContain("first non-empty setting: `OPENCLAW_STATE_DIR`, then the parent directory of `OPENCLAW_CONFIG_PATH`, then `$OPENCLAW_HOME/.openclaw`, else `~/.openclaw` under the OS home");

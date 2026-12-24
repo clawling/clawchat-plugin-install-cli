@@ -4,7 +4,9 @@
 // Contract (consumed by the ClawChat plugin supervisor):
 //   node server.mjs --dir <app dir> --port <startPort> [--agent-id <clawchat user id>]
 //   * prints ONE stdout line `{"port":N}` once listening
-//   * GET / , /app.js , /state , /sse , /healthz , /icon.svg , /tool/ , /data
+//   * GET / , /app.js , /state , /sse , /healthz , /icon.svg , /tool/ , /tool-content , /data
+//     (GET /tool.json is kept for older pages; /tool-content has no static suffix
+//     so the public edge does not cache it by extension and ignore no-store)
 //     POST /event ; PUT /data
 // Layout (the plugin passes `app/`; everything the agent owns lives one level up):
 //   <root>/app/            manifest-managed, flat, reinstalled on upgrade
@@ -398,14 +400,17 @@ function serveIndexHtml(res) {
 // shipped template for the chosen tool. No <title> injection here — the
 // container's title comes from the shell at `/`.
 //
-// Two shapes of the same thing:
-//   GET /tool/      the HTML itself (handy in a plain browser)
-//   GET /tool.json  {"html": "…"} — what the shell actually uses. The liveware
-//                   tunnel's edge treats an HTML document request differently
-//                   from the JSON the page already exchanges with /state (a bare
-//                   iframe navigation came back as the edge's own 400 page,
-//                   2026-09-05), so the shell fetches the tool exactly the way
-//                   it fetches state and renders it as an srcdoc iframe.
+// Three routes for the same content:
+//   GET /tool/          the HTML itself (handy in a plain browser)
+//   GET /tool-content   {"html": "…"} with Cache-Control: no-store — what the
+//                       shell uses. The liveware tunnel's edge treats an HTML
+//                       document request differently from fetch() JSON (a bare
+//                       iframe navigation came back as an edge 400 page), so
+//                       the shell fetches the tool like /state and renders it
+//                       as an srcdoc iframe. The path has no static-file suffix
+//                       (.json, .html, etc.) because the public edge caches by
+//                       suffix and may ignore Cache-Control: no-store.
+//   GET /tool.json      kept only for older pages that still request it.
 function readTool(cb) {
   const state = readStateJson();
   const stage = state?.stage ?? "intro";
@@ -422,9 +427,9 @@ function serveTool(res) {
     res.writeHead(200, { "content-type": "text/html; charset=utf-8", "cache-control": "no-cache" }).end(buf);
   });
 }
-function serveToolJson(res) {
+function serveToolJson(res, cacheControl) {
   readTool((status, buf) => {
-    const headers = { "content-type": "application/json; charset=utf-8", "cache-control": "no-cache" };
+    const headers = { "content-type": "application/json; charset=utf-8", "cache-control": cacheControl };
     if (status !== 200) return res.writeHead(status, headers).end('{"error":"no tool"}');
     res.writeHead(200, headers).end(JSON.stringify({ html: buf.toString("utf8") }));
   });
@@ -536,7 +541,8 @@ const server = http.createServer((req, res) => {
     return serveFile(res, path.join(dir, "app.js"), "text/javascript; charset=utf-8");
   }
   if (req.method === "GET" && (url === "/tool/" || url === "/tool")) return serveTool(res);
-  if (req.method === "GET" && url === "/tool.json") return serveToolJson(res);
+  if (req.method === "GET" && url === "/tool-content") return serveToolJson(res, "no-store");
+  if (req.method === "GET" && url === "/tool.json") return serveToolJson(res, "no-cache");
   if (req.method === "GET" && url === "/data") return serveData(res);
   if (req.method === "PUT" && url === "/data") return putData(req, res);
   if (req.method === "POST" && url === "/stage") return postStage(req, res);

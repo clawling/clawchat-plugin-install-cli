@@ -784,4 +784,58 @@ fs.rename = (from, to, cb) => {
     expect(body).not.toContain("iconSvg");
     expect(body).not.toContain("<svg");
   });
+
+  it("serves tool HTML at /tool-content with no-store, picks up personalized tool/index.html, and keeps /tool.json compatible", async () => {
+    const port = await startSample((dir) => {
+      fs.writeFileSync(
+        path.join(dir, "state.json"),
+        JSON.stringify({ title: "Sample", stage: "tool", tool: "shopping-list" }),
+      );
+    });
+    const base = `http://127.0.0.1:${port}`;
+    const templateHtml = fs.readFileSync(path.join(tmpDir, "tool-shopping-list.html"), "utf8");
+
+    const res1 = await fetch(`${base}/tool-content`);
+    expect(res1.status).toBe(200);
+    expect(res1.headers.get("cache-control")).toBe("no-store");
+    const body1 = await res1.json();
+    expect(body1).toEqual({ html: templateHtml });
+
+    const legacy1 = await fetch(`${base}/tool.json`);
+    expect(legacy1.status).toBe(200);
+    expect(legacy1.headers.get("cache-control")).toBe("no-cache");
+    expect(await legacy1.json()).toEqual(body1);
+
+    const toolDir = path.join(path.dirname(tmpDir), "tool");
+    fs.mkdirSync(toolDir, { recursive: true });
+    const customHtml = "<!doctype html><html><head></head><body>Personalized tool</body></html>";
+    fs.writeFileSync(path.join(toolDir, "index.html"), customHtml);
+
+    const res2 = await fetch(`${base}/tool-content`);
+    expect(res2.status).toBe(200);
+    expect(res2.headers.get("cache-control")).toBe("no-store");
+    const body2 = await res2.json();
+    expect(body2).toEqual({ html: customHtml });
+
+    const legacy2 = await fetch(`${base}/tool.json`);
+    expect(legacy2.status).toBe(200);
+    expect(legacy2.headers.get("cache-control")).toBe("no-cache");
+    expect(await legacy2.json()).toEqual(body2);
+  });
+
+  it("returns 404 with no-store on /tool-content during intro stage while /tool.json matches", async () => {
+    const port = await startSample();
+    const base = `http://127.0.0.1:${port}`;
+
+    const res = await fetch(`${base}/tool-content`);
+    expect(res.status).toBe(404);
+    expect(res.headers.get("cache-control")).toBe("no-store");
+    const body = await res.json();
+    expect(body).toEqual({ error: "no tool" });
+
+    const legacy = await fetch(`${base}/tool.json`);
+    expect(legacy.status).toBe(404);
+    expect(legacy.headers.get("cache-control")).toBe("no-cache");
+    expect(await legacy.json()).toEqual(body);
+  });
 });

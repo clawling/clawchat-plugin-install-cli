@@ -1,6 +1,6 @@
 ---
 name: clawchat-liveware-dev
-version: 1.2.0
+version: 1.2.1
 description: Use when building or modifying an app intended to run behind ClawChat Liveware. Covers distinctive web-mode apps with native HTML, CSS, JavaScript, a lightweight Python backend, content-hashed static assets, and HTTP cache headers, plus package-mode ClawChat mini apps built as a deterministic zip package with manifest v2 for ClawChat's built-in runtime. Use clawchat-liveware separately for app creation, binding, access policy, inspection, and removal.
 ---
 
@@ -23,6 +23,14 @@ toolchain it must install or compile.
   content hash in its filename. A query string alone is not a content fingerprint.
 - Fingerprinted assets are long-lived and immutable. HTML and API responses are always
   revalidated or non-cacheable so clients discover new asset filenames and fresh data.
+- Do not end a URL in a static-file suffix (`.json`, `.html`, `.js`, `.css`, `.svg`, and so
+  on) if its content can change or only signed-in viewers may see it. The public edge caches
+  by suffix and may ignore `Cache-Control: no-store`, so viewers can keep getting an old
+  copy, and someone who is not signed in can be served the cached one. Use a suffixless path
+  (for example `/api/notes` instead of `/notes.json`, and `/` instead of `/index.html`),
+  still send `Cache-Control: no-store`, and reserve static suffixes for public,
+  content-hashed assets (except fixed protocol paths like `/.well-known/clawchat-miniapp.json`,
+  which carry no private content).
 - Keep creation and publishing separate. Finish and verify the local service here, then use
   the `clawchat-liveware` skill for Liveware app creation, binding, permissions, and removal.
 
@@ -121,6 +129,10 @@ toolchain it must install or compile.
    API responses also send `Pragma: no-cache` and `Expires: 0` for older intermediaries. A
    framework's default behavior does not count as verification; add middleware or a shared
    response helper so every API path, including validation and server errors, gets the policy.
+   These headers do not replace the suffixless-URL rule: the public edge caches by
+   static-file suffix and may ignore `Cache-Control: no-store`. Serve HTML entry documents
+   from suffixless routes such as `/` rather than `/index.html`, and never put changing or
+   private content in `asset-manifest.json`.
 
 8. **Verify behavior and presentation.** At minimum:
 
@@ -132,6 +144,8 @@ toolchain it must install or compile.
      generated HTML references the new name;
    - inspect headers and require immutable caching only on fingerprinted assets and no-store
      behavior on every API response;
+   - verify that no dynamic or sign-in-protected endpoint URL ends in a static-file suffix
+     (`.json`, `.html`, `.js`, `.css`, `.svg`, etc.);
    - test narrow mobile and desktop layouts, keyboard navigation, reduced motion, and empty and
      error states; use screenshots for visual critique when browser tooling is available;
    - confirm the project starts with Python alone and no npm or frontend compilation command.
@@ -220,6 +234,12 @@ that page working in every app.
    | `/miniapp/pkg/<sha256>`, `/miniapp/icon-<12hex>` | `private, max-age=31536000, immutable` |
    | `/`, `/index.html` (fallback page) | `no-store` |
    | `/api/*` | `no-store, private`, `Pragma: no-cache`, `Expires: 0` |
+
+   `/.well-known/clawchat-miniapp.json` is a fixed protocol path and an explicit exception
+   to the no-suffix rule: the ClawChat client requests it with `?cb=`, and it must never
+   contain private or user-specific content. Serve the fallback page from `/` (not
+   `/index.html`) for viewer links, and keep dynamic or private endpoints on suffixless
+   `/api/*` paths.
 
 7. **Security, compatibility, and offline behaviour.** Never put secrets or user data inside
    the package zip or the manifest: an edge cache may keep those immutable bytes and serve
