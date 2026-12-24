@@ -269,22 +269,33 @@
 
   // The tool is NOT loaded as an iframe navigation. The liveware tunnel's edge
   // gates document requests on what the ClawChat client put on the opening
-  // URL, and an iframe navigating to a bare `/tool/` came back as its 400
-  // "这个链接打不开" page (2026-09-05, first rollout) — while fetch() from the
-  // page, which is how /state and /sse already work, goes through. So the
-  // shell fetches the tool's HTML the same way and hands it to the iframe as
-  // srcdoc: same origin as the shell, so the tool's own fetch('/data') and
-  // EventSource('/sse') resolve against this page and carry its cookies. A
-  // fresh fetch every time also sidesteps any cache in between (the agent's
-  // personalized copy replaces the template at the same URL).
-  // The HTML travels as JSON (`/tool.json`, the same shape as `/state`) — see
-  // server.mjs. A failure is shown, with its status, never swallowed.
+  // URL, and an iframe navigating to a bare `/tool/` came back as an edge 400
+  // page — while fetch() from the page, which is how /state and /sse already
+  // work, goes through. So the shell fetches the tool's HTML the same way and
+  // hands it to the iframe as srcdoc: same origin as the shell, so the tool's
+  // own fetch('/data') and EventSource('/sse') resolve against this page and
+  // carry its cookies.
+  // The HTML travels as JSON at `/tool-content` (no static suffix, so the
+  // public edge does not cache it by extension and ignore no-store) — see
+  // server.mjs. During upgrades, a lingering older server.mjs process may
+  // serve this newer app.js and return 404 for `/tool-content`; on 404 only,
+  // fall back for that load to `/tool.json?v=<nonce>` without remembering the
+  // fallback across loads. A failure is shown, with its status, never swallowed.
   var toolLoadSeq = 0;
   function loadTool() {
     var seq = ++toolLoadSeq;
     $("tool-error").hidden = true;
-    fetch("/tool.json", { cache: "no-store" })
+    fetch("/tool-content", { cache: "no-store" })
       .then(function (r) {
+        if (seq !== toolLoadSeq) return null; // a newer load superseded this one
+        if (r.status === 404) {
+          var nonce = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2);
+          return fetch("/tool.json?v=" + nonce, { cache: "no-store" });
+        }
+        return r;
+      })
+      .then(function (r) {
+        if (!r || seq !== toolLoadSeq) return null; // a newer load superseded this one
         if (r.status === 503) throw new Error("retry"); // agent mid-write
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();

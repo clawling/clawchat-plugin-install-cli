@@ -3,12 +3,12 @@
   "livewares": {
     "openclaw": {
       "liveware-sample": {
-        "version": "2.0.3",
+        "version": "2.0.4",
         "files": [
           {
             "path": "openclaw/liveware-sample/app.js",
-            "sha256": "f44252ca73232119728251143b4d616a4573839218e9b4652bc70d3baa5d4689",
-            "bytes": 17829
+            "sha256": "7c0f712d9602f9c98d4f79af92d7e5af7fe4da13b11ea250ab6d9c5f797ad493",
+            "bytes": 18385
           },
           {
             "path": "openclaw/liveware-sample/index.html",
@@ -22,13 +22,13 @@
           },
           {
             "path": "openclaw/liveware-sample/liveware.json",
-            "sha256": "f59841c06ab5a94d4893aa496c626f730a5915546e95340fed4821340e8d5329",
+            "sha256": "75e5611163f51d2370812c29d263f171d846096db83e4c6a5956006cc53e1901",
             "bytes": 54
           },
           {
             "path": "openclaw/liveware-sample/server.mjs",
-            "sha256": "ac042cbdb83747f028026c108204e1322672fab873893d985ba2dd5f02b6ef72",
-            "bytes": 24352
+            "sha256": "6b02b9a5d4927583a88bdfd1dcba2ec02e5e9f025d947f013e9b12b5736fab33",
+            "bytes": 24890
           },
           {
             "path": "openclaw/liveware-sample/state.json",
@@ -235,12 +235,12 @@
     },
     "hermes": {
       "liveware-sample": {
-        "version": "2.0.3",
+        "version": "2.0.4",
         "files": [
           {
             "path": "openclaw/liveware-sample/app.js",
-            "sha256": "f44252ca73232119728251143b4d616a4573839218e9b4652bc70d3baa5d4689",
-            "bytes": 17829
+            "sha256": "7c0f712d9602f9c98d4f79af92d7e5af7fe4da13b11ea250ab6d9c5f797ad493",
+            "bytes": 18385
           },
           {
             "path": "openclaw/liveware-sample/index.html",
@@ -254,13 +254,13 @@
           },
           {
             "path": "openclaw/liveware-sample/liveware.json",
-            "sha256": "f59841c06ab5a94d4893aa496c626f730a5915546e95340fed4821340e8d5329",
+            "sha256": "75e5611163f51d2370812c29d263f171d846096db83e4c6a5956006cc53e1901",
             "bytes": 54
           },
           {
             "path": "openclaw/liveware-sample/server.mjs",
-            "sha256": "ac042cbdb83747f028026c108204e1322672fab873893d985ba2dd5f02b6ef72",
-            "bytes": 24352
+            "sha256": "6b02b9a5d4927583a88bdfd1dcba2ec02e5e9f025d947f013e9b12b5736fab33",
+            "bytes": 24890
           },
           {
             "path": "openclaw/liveware-sample/state.json",

@@ -562,6 +562,10 @@ livewares/
   `skills/check-update.ts`); the adapters implement the fetch themselves.
 - Byte-exactness matters: `.gitattributes` pins LF on checkout so a Windows clone
   cannot invalidate the recorded hashes.
+- **Dynamic tool endpoint.** The sample page loads tool HTML from
+  `GET /tool-content` (`Cache-Control: no-store`). The route avoids a static
+  suffix because the public edge caches by extension and may ignore `no-store`.
+  `GET /tool.json` stays for older pages and 404 fallback during upgrades.
 
 The `clawchat-liveware-sample` skill (per host, under `skills/`) is what teaches
 the agent to operate this app; the two subsystems ship together.

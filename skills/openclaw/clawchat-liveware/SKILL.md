@@ -1,6 +1,6 @@
 ---
 name: clawchat-liveware
-version: 1.2.8
+version: 1.2.9
 description: Use when the user wants to expose this agent's local web service to the public internet via the liveware CLI and make it appear as an app in their ClawChat chat with this agent. Covers logging in to liveware with the ClawChat account, creating a liveware app, binding a tunnel to a local port, registering the public URL to ClawChat, restricting who may open each app, and fully unregistering and deleting an app.
 ---
 
@@ -208,6 +208,16 @@ Pass user ids exactly as the owner supplies them or as observed server-side from
 `X-User-Id` / `X-Clawchat-User-Id`. Never guess an id or apply one app's permission request
 to another app. If the CLI rejects the change, relay the error and stop; do not edit
 liveware config files or call ClawChat APIs as a workaround.
+
+## Dynamic and private responses
+
+Do not end a URL in a static-file suffix (`.json`, `.html`, `.js`, `.css`, `.svg`, and so
+on) if its content can change or only signed-in viewers may see it. The public edge caches
+by suffix and may ignore `Cache-Control: no-store`, so viewers can keep getting an old
+copy, and someone who is not signed in can be served the cached one. Use a path without a
+suffix, for example `/api/notes` instead of `/notes.json`. Still send
+`Cache-Control: no-store`, but do not rely on it alone. Static assets whose filename
+contains a content hash are fine — see `clawchat-liveware-dev`.
 
 ## Safe file uploads
 
