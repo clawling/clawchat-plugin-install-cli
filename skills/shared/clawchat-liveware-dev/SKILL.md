@@ -131,8 +131,9 @@ toolchain it must install or compile.
    response helper so every API path, including validation and server errors, gets the policy.
    These headers do not replace the suffixless-URL rule: the public edge caches by
    static-file suffix and may ignore `Cache-Control: no-store`. Serve HTML entry documents
-   from suffixless routes such as `/` rather than `/index.html`, and never put changing or
-   private content in `asset-manifest.json`.
+   from suffixless routes such as `/` rather than `/index.html`. Updating the public asset
+   mapping in `asset-manifest.json` at build time is expected; never put data that changes at
+   runtime or private content in it.
 
 8. **Verify behavior and presentation.** At minimum:
 
