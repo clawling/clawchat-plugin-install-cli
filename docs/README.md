@@ -40,8 +40,8 @@ what you are trying to do.
   `packages/cli` consumes `packages/core`, how the OpenClaw and Hermes install
   flows differ, and the two runtime hosting subsystems this repo serves to the
   agent adapters (`skills/` and `livewares/`).
-- [`../AGENTS.md`](../AGENTS.md) — short coding-conventions anchor for coding
-  agents.
+- [`../CLAUDE.md`](../CLAUDE.md) — short coding-conventions anchor for coding
+  agents; [`../AGENTS.md`](../AGENTS.md) — PR review rules.
 
 ## I want to change a skill or the Liveware Sample
 
