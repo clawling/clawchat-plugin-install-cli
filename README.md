@@ -215,8 +215,8 @@ rather than from a checkout.
   agent protocol example and its implementation limits.
 - [`packages/core/README.md`](packages/core/README.md) —
   workspace-private core library.
-- [`AGENTS.md`](AGENTS.md) — coding conventions for contributors and
-  coding agents.
+- [`CLAUDE.md`](CLAUDE.md) — coding conventions for contributors and
+  coding agents; [`AGENTS.md`](AGENTS.md) — PR review rules.
 
 ## Development
 
